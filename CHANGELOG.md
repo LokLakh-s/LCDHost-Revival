@@ -8,7 +8,7 @@ Versions up to 0.0.38 were released by the original author; see the
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-11-01
+## [0.3.0] - 2026-12-22
 
 ### Added
 
@@ -31,6 +31,8 @@ Versions up to 0.0.38 were released by the original author; see the
 
 ### Changed
 
+- New icon: the ring, disk and "D" of the original logo, redrawn as vector
+  art, with a teal ring and a gold "D".
 - The Logitech LCD SDK is no longer in the repository: the LgLcdMan plugin,
   which drives the LCDs through Logitech Gaming Software, is only built when
   a developer provides the SDK (`LGLCD_SDK_DIR`), and is not in the releases.

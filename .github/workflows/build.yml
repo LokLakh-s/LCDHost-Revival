@@ -13,7 +13,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # A stuck package mirror once held this job for six hours.
       - name: Install system dependencies
+        timeout-minutes: 10
         run: sudo apt-get update && sudo apt-get install -y libusb-1.0-0-dev libhidapi-dev libgl1-mesa-dev libxkbcommon-x11-0
 
       # qtserialport: the NMEA position plugin, which the AppImage bundles
