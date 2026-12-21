@@ -26,6 +26,12 @@
 #include <QRegularExpression>
 #include <QProcess>
 #include <QDesktopServices>
+#include <QSettings>
+#include <QUrl>
+
+// Commands the user allowed, one string each: "run", the absolute program
+// path and its arguments, or "url" and the URL, separated by new lines.
+static const char *const allowedCommandsKey = "LH_Cursor/AllowedCommands";
 
 LH_PLUGIN_CLASS(LH_CursorAction)
 
@@ -92,6 +98,13 @@ const char *LH_CursorAction::userInit()
 
 
     setup_actions_xml_ = new LH_Qt_QTextEdit(this, tr("~"), "<actions>\n</actions>", LH_FLAG_HIDDEN);
+
+    setup_blocked_ = new LH_Qt_QString(this, "Blocked", "", LH_FLAG_READONLY|LH_FLAG_HIDDEN|LH_FLAG_UI);
+    setup_blocked_->setHelp("This layout tried to start a program or to open something other than a web page. "
+                            "LCDHost only does this once you allow it: check the command, then click <b>Allow this program</b>. "
+                            "The approval is remembered on this computer for this exact command.");
+    setup_allow_ = new LH_Qt_QString(this, "^AllowBlocked", "Allow this program", LH_FLAG_HIDDEN|LH_FLAG_UI, lh_type_string_button);
+    connect( setup_allow_, SIGNAL(changed()), this, SLOT(allowBlocked()) );
 
     connect( setup_actions_xml_,            SIGNAL(changed()), this, SLOT(xmlChanged()));
     connect( setup_actions_,                SIGNAL(changed()), this, SLOT(actionSelected()));
@@ -176,11 +189,24 @@ void LH_CursorAction::fire(int startAt)
                     for(int i=1; i<=rx.captureCount(); i++)
                         if(rxMatch.captured(i)!="")
                             argsList.append(rxMatch.captured(i));
-                process.startDetached(exe.absoluteFilePath(),argsList,state()->dir_layout);
+                const QString key = (QStringList{"run", exe.absoluteFilePath()} + argsList).join('\n');
+                if (isAllowed(key))
+                    process.startDetached(exe.absoluteFilePath(),argsList,state()->dir_layout);
+                else
+                    block((QStringList{exe.absoluteFilePath()} + argsList).join(' '), key);
             }else
             if(typeCode=="url")
             {
-                QDesktopServices::openUrl( action.getParameter(e,0) );
+                // Web pages open freely; other schemes (file:, custom
+                // protocol handlers...) can start programs, so they are
+                // allowed like one.
+                const QString target = action.getParameter(e,0);
+                const QString scheme = QUrl(target).scheme().toLower();
+                const QString key = QStringList{"url", target}.join('\n');
+                if (scheme == "http" || scheme == "https" || isAllowed(key))
+                    QDesktopServices::openUrl( QUrl(target) );
+                else
+                    block(target, key);
             }else
             if(typeCode=="wait")
             {
@@ -384,3 +410,32 @@ void LH_CursorAction::deleteAction()
     actionSelected();
 }
 
+bool LH_CursorAction::isAllowed(const QString &key)
+{
+    return QSettings().value(allowedCommandsKey).toStringList().contains(key);
+}
+
+void LH_CursorAction::block(const QString &what, const QString &key)
+{
+    qWarning() << "LH_CursorAction: blocked" << what << "until it is allowed in the settings of the Cursor Action";
+    blockedKey_ = key;
+    setup_blocked_->setValue(what);
+    setup_blocked_->setVisible(true);
+    setup_allow_->setVisible(true);
+}
+
+void LH_CursorAction::allowBlocked()
+{
+    if (blockedKey_.isEmpty())
+        return;
+    QSettings settings;
+    QStringList allowed = settings.value(allowedCommandsKey).toStringList();
+    if (!allowed.contains(blockedKey_))
+        allowed.append(blockedKey_);
+    settings.setValue(allowedCommandsKey, allowed);
+    qDebug() << "LH_CursorAction: allowed" << setup_blocked_->value();
+    blockedKey_.clear();
+    setup_blocked_->setValue("");
+    setup_blocked_->setVisible(false);
+    setup_allow_->setVisible(false);
+}

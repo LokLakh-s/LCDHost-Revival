@@ -85,6 +85,15 @@ protected:
 
     LH_Qt_QTextEdit *setup_actions_xml_;
 
+    // A program or a non-web URL runs only once the user allowed it here:
+    // the approval is kept outside the layout, so a layout cannot grant it.
+    LH_Qt_QString *setup_blocked_;
+    LH_Qt_QString *setup_allow_;
+    QString blockedKey_;
+
+    static bool isAllowed(const QString &key);
+    void block(const QString &what, const QString &key);
+
 public:
     LH_CursorAction();
     const char *userInit();
@@ -102,6 +111,7 @@ public slots:
     void newAction();
     void deleteAction();
     void deleteActionCheck();
+    void allowBlocked();
 };
 
 #endif // LH_CURSORACTION_H
