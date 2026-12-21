@@ -263,7 +263,16 @@ public:
 
         if (formatting!="")
         {
-            mathString = QString::asprintf(formatting.toLatin1().constData(), mathString.toFloat());
+            // The format comes from the layout or from the data read, so it
+            // must not reach printf unless it holds exactly one floating
+            // point conversion ("%.2f", "%5.1f %%", ...): anything else
+            // (%s, %n, %*d, several conversions) could crash or write memory.
+            static const QRegularExpression rxFormat(
+                "^(?:[^%]|%%)*%[-+ #0]*[0-9]{0,3}(?:\\.[0-9]{1,3})?l?[aAeEfFgG](?:[^%]|%%)*$");
+            if (rxFormat.match(formatting).hasMatch())
+                mathString = QString::asprintf(formatting.toLatin1().constData(), double(mathString.toFloat()));
+            else
+                qWarning() << "LH_DataViewer: ignored format" << formatting << "(one %f, %e or %g conversion expected)";
         }
 
         //qDebug() << "Parse Math: out: " << mathString;
