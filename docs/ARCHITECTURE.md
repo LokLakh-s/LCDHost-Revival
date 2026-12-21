@@ -37,7 +37,6 @@ current (inherited) design; planned changes are listed in the
 | `linkdata/lh_api5plugin/` | The plugin API: `lh_plugin.h` (C ABI) and the `LH_Qt*` C++ helper classes most plugins are built on. |
 | `codeleap/` | Libraries shared by the CodeLeap plugins: JSON (`json`), conditional formatting (`ConditionalFormatting`), offline translation cache (`SimpleTranslator`). |
 | `plugins/` | One directory per plugin; `LgCommon/` holds code shared by the Logitech drivers. |
-| `3rdParty/` | Bundled third-party libraries (TagLib, zlib), see [THIRD_PARTY.md](THIRD_PARTY.md). |
 | `lh_features/`, `qmakecache/`, `.qmake.cache.in` | qmake helpers: shared build settings and optional features (shared libraries a project can pull in) defined in `lh_features/lh_*.pri`. |
 | `layouts/` | Default layouts installed on first run. |
 | `packaging/` | Linux udev rules, desktop file and AppImage script (`linux/build-appimage.sh`), the Windows dependency script (`windows/fetch-deps.ps1`) and the release packaging used by the CI. |

@@ -8,6 +8,21 @@ Versions up to 0.0.38 were released by the original author; see the
 
 ## [Unreleased]
 
+### Security
+
+- Cursor Action: a layout no longer starts programs, or opens anything other
+  than a web page (`file:` links, protocol handlers), without your approval.
+  The command is blocked and written to the log, and the settings of the
+  action show it with an **Allow this program** button. The approval is
+  stored on your computer for that exact command, never in the layout.
+- DataViewer: a number format from a layout or from the data read (as in
+  `{=...:%.2f}`) is only used when it holds a single `%f`, `%e` or `%g`
+  conversion; others (`%s`, `%n`...) could crash LCDHost or write to its
+  memory, and are now ignored with a warning.
+- Now Playing (Windows): the cover art is read with TagLib 2.3.2 instead of
+  the bundled TagLib 1.7 and zlib 1.2.5, which were 15 years old and had
+  known vulnerabilities. The `3rdParty` folder is gone.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added

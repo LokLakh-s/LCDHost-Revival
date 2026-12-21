@@ -84,18 +84,19 @@ the `qtserialport` Qt module and the `file` command).
 ### Windows
 
 With Qt 6 (`msvc2022_64`) and Visual Studio 2022 (with the x64 and ARM64
-C++ build tools), git and 7-Zip, first fetch the dependencies once.
+C++ build tools), git, CMake and 7-Zip, first fetch the dependencies once.
 [`packaging/windows/fetch-deps.ps1`](packaging/windows/fetch-deps.ps1)
 downloads the official libusb and hidapi binaries at pinned versions, checks
 their SHA-256, and builds [libwdi](https://github.com/pbatard/libwdi) for the
-G19 driver installer:
+G19 driver installer and [TagLib](https://taglib.org/) for the cover art of
+Now Playing:
 
 ```bat
 pwsh packaging\windows\fetch-deps.ps1 -Destination C:\lcdhost-deps
 ```
 
-It prints three variables: set the environment variables `LIBUSB_DIR`,
-`HIDAPI_DIR` and `LIBWDI_DIR` to these values. Without `LIBWDI_DIR`, everything
+It prints four variables: set the environment variables `LIBUSB_DIR`,
+`HIDAPI_DIR`, `LIBWDI_DIR` and `TAGLIB_DIR` to these values. Without `LIBWDI_DIR`, everything
 except the G19 driver installer (`LCDHostDriverSetup.exe`) is built. Then,
 from an "x64 Native Tools" command prompt:
 

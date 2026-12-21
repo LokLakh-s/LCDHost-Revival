@@ -29,15 +29,15 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   been disabled at build time since the original project.
 - ⬜ **Move the build from qmake to CMake**, the build system recommended for
   Qt 6, and remove the custom qmake feature machinery.
-- 🚧 **Replace outdated bundled libraries** with current upstream versions,
+- ✅ **Replace outdated bundled libraries** with current upstream versions,
   obtained through the system package manager on Linux and at pinned,
   checksummed versions on Windows:
   - ✅ libusbx 1.0.15 → libusb, signal11 HIDAPI → libusb/hidapi.
-  - ⬜ TagLib 1.7 → TagLib 2, and drop the bundled zlib 1.2.5 (known
+  - ✅ TagLib 1.7 → TagLib 2, and drop the bundled zlib 1.2.5 (known
     vulnerabilities).
 - ⬜ Replace in-house helpers with Qt equivalents: `codeleap/json` →
   `QJsonDocument`.
-- ⬜ DataViewer: stop using a layout-provided string as a `printf` format.
+- ✅ DataViewer: stop using a layout-provided string as a `printf` format.
 - 🚧 **Stop redistributing proprietary SDKs**: let developers point the build
   to their own copy and make the dependent features optional.
   - ✅ Logitech LCD SDK: removed in 0.3.0; `LgLcdMan` is built only with
@@ -124,7 +124,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
   tell the user, never download or run code automatically.
 - ⬜ Automated tests for layout loading and saving, setup items and plugin
   loading.
-- ⬜ Ask for confirmation before a layout launches a program (Cursor plugin
+- ✅ Ask for confirmation before a layout launches a program (Cursor plugin
   actions).
 - ⬜ User documentation: layout editor guide, plugin reference.
 - ⬜ Translations of the user interface.
