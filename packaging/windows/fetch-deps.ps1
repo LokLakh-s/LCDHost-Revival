@@ -1,10 +1,10 @@
 # Fetches the Windows dependencies of LCDHost at pinned versions, checks
-# their SHA-256 and builds libwdi, then prints the variables qmake needs
+# their SHA-256 and builds libwdi and TagLib, then prints the variables qmake needs
 # (and adds them to $GITHUB_ENV on GitHub Actions).
 #
 # Usage: pwsh packaging/windows/fetch-deps.ps1 -Destination <directory>
-# Needs git, 7-Zip (7z) and Visual Studio 2022 with the x64 and ARM64 C++
-# build tools. Run it again after changing a version: finished steps are kept.
+# Needs git, 7-Zip (7z), CMake and Visual Studio 2022 with the x64 and ARM64
+# C++ build tools. Run it again after changing a version: finished steps are kept.
 param([Parameter(Mandatory)][string]$Destination)
 
 $ErrorActionPreference = 'Stop'
@@ -26,6 +26,11 @@ $Downloads = @{
     wdk = @{
         Url = 'https://download.microsoft.com/download/0/5/F/05FD6919-6250-425B-86ED-9B095E54065A/wdfcoinstaller.msi'
         Sha256 = '29314207814ce9d5d73695f7e9239539cf37c79e750b9d5ea5a5ef5487a583d6'
+    }
+    # Source release (it includes utfcpp), built below as a static library.
+    taglib = @{
+        Url = 'https://github.com/taglib/taglib/releases/download/v2.3.2/taglib-2.3.2.tar.gz'
+        Sha256 = '3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc'
     }
 }
 $LibwdiTag = 'v1.5.1'
@@ -97,10 +102,31 @@ if (-not (Test-Path "$libwdi\x64\Release\lib\libwdi.lib")) {
     if ($LASTEXITCODE) { throw "MSBuild failed with exit code $LASTEXITCODE" }
 }
 
+# TagLib for the cover art of LH_NowPlaying: static, release runtime (/MD)
+# like Qt, without zlib (only compressed ID3v2 frames need it) or bindings.
+$taglib = Join-Path $Destination 'taglib'
+if (-not (Test-Path "$taglib\lib\tag.lib")) {
+    $source = Join-Path $Destination 'taglib-src'
+    if (Test-Path $source) { Remove-Item -Recurse -Force $source }
+    New-Item -ItemType Directory $source | Out-Null
+    tar -xzf (Get-Download taglib) -C $source --strip-components=1
+    if ($LASTEXITCODE) { throw "tar failed with exit code $LASTEXITCODE" }
+    $build = Join-Path $source 'build'
+    cmake -S $source -B $build -G 'Visual Studio 17 2022' -A x64 `
+        -DBUILD_SHARED_LIBS=OFF -DWITH_ZLIB=OFF -DBUILD_BINDINGS=OFF `
+        -DBUILD_TESTING=OFF -DBUILD_EXAMPLES=OFF
+    if ($LASTEXITCODE) { throw "cmake failed with exit code $LASTEXITCODE" }
+    cmake --build $build --config Release --parallel
+    if ($LASTEXITCODE) { throw "cmake --build failed with exit code $LASTEXITCODE" }
+    cmake --install $build --config Release --prefix $taglib
+    if ($LASTEXITCODE) { throw "cmake --install failed with exit code $LASTEXITCODE" }
+}
+
 $variables = [ordered]@{
     LIBUSB_DIR = $libusb -replace '\\', '/'
     HIDAPI_DIR = $hidapi -replace '\\', '/'
     LIBWDI_DIR = $libwdi -replace '\\', '/'
+    TAGLIB_DIR = $taglib -replace '\\', '/'
 }
 foreach ($name in $variables.Keys) {
     Write-Output "$name=$($variables[$name])"

@@ -13,10 +13,17 @@ DEFINES += _WIN32_WINNT=0x0501 # 0x0501 WinXP, 0x0601 WinVista
 CONFIG += cf
 
 include(../Plugins.pri)
-include(../../3rdParty/taglib/taglib.pri)
 
-# We don't want warnings from 3rd party C code
-QMAKE_CFLAGS_WARN_ON = -w
+# TagLib 2 (cover art embedded in audio files): TAGLIB_DIR (qmake or
+# environment variable) points to the static build of
+# packaging/windows/fetch-deps.ps1.
+TAGLIB = $$TAGLIB_DIR
+isEmpty(TAGLIB): TAGLIB = $$(TAGLIB_DIR)
+!exists($$TAGLIB/include/taglib/fileref.h): \
+    error("$$_PRO_FILE_: set TAGLIB_DIR to a TagLib 2 build, see README.md")
+DEFINES += TAGLIB TAGLIB_STATIC
+INCLUDEPATH += $$quote($$TAGLIB/include/taglib)
+LIBS += $$quote(-L$$TAGLIB/lib) -ltag
 
 LIBS += -lwininet -lshell32 -lole32 -loleaut32 -luuid -ladvapi32
 

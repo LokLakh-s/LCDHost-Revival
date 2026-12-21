@@ -164,7 +164,7 @@ bool CCover::ExtractAPE(TagLib::APE::Tag* tag, const std::wstring& target)
 	{
 		const TagLib::ByteVector nullStringTerminator(1, 0);
 
-		TagLib::ByteVector item = listMap["COVER ART (FRONT)"].value();
+		TagLib::ByteVector item = listMap["COVER ART (FRONT)"].binaryData();
 		int pos = item.find(nullStringTerminator);	// Skip the filename
 
 		if (++pos > 0)
@@ -251,13 +251,13 @@ bool CCover::ExtractFLAC(TagLib::FLAC::File* file, const std::wstring& target)
 bool CCover::ExtractMP4(TagLib::MP4::File* file, const std::wstring& target)
 {
 	TagLib::MP4::Tag* tag = file->tag();
-	if (tag->itemListMap().contains("covr"))
+	if (tag->contains("covr"))
 	{
-		TagLib::MP4::CoverArtList coverList = tag->itemListMap()["covr"].toCoverArtList();
-		if (coverList[0].data().size() > 0)
+		const TagLib::MP4::CoverArtList coverList = tag->item("covr").toCoverArtList();
+		if (!coverList.isEmpty() && coverList.front().data().size() > 0)
 		{
-			return WriteCover(coverList[0].data(), target);
-                }
+			return WriteCover(coverList.front().data(), target);
+		}
 	}
 
 	return false;
