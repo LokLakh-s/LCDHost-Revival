@@ -19,10 +19,12 @@
 #ifndef SYSTEMMEDIASESSION_H
 #define SYSTEMMEDIASESSION_H
 
-// The media session that Windows shows in its volume and lock screen
-// overlays (System Media Transport Controls): Spotify, browsers, the Media
-// Player and Apple Music apps, foobar2000, MusicBee... This file uses
-// C++/WinRT and no Qt, whose keywords clash with it.
+// The player that the system's media controls show. On Windows, the media
+// session of its volume and lock screen overlays (System Media Transport
+// Controls: Spotify, browsers, the Media Player and Apple Music apps,
+// foobar2000, MusicBee...), read with C++/WinRT in SystemMediaSession.cpp,
+// which uses no Qt, whose keywords clash with C++/WinRT. On Linux, the MPRIS
+// players of the session D-Bus, in SystemMediaSession_mpris.cpp.
 
 #include <cstdint>
 #include <string>

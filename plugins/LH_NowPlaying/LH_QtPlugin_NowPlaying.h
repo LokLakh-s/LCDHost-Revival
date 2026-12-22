@@ -48,13 +48,14 @@
 #include "LH_Qt_bool.h"
 #include "Player.h"
 
-
+#ifdef Q_OS_WIN
 #include "PlayerITunes.h"
 #include "PlayerWinamp.h"
 #include "PlayerFoobar.h"
 #include "PlayerSpotify.h"
 #include "PlayerVLC.h"
 #include "PlayerWLM.h"
+#endif
 #include "PlayerSystem.h"
 
 #include <QTime>
@@ -69,6 +70,7 @@ extern bool isElevated;
 
 class LH_QtPlugin_NowPlaying : public LH_QtPlugin
 {
+#ifdef Q_OS_WIN
     enum elevationState
     {
         ELEVATION_UNKNOWN = -1,
@@ -81,6 +83,7 @@ class LH_QtPlugin_NowPlaying : public LH_QtPlugin
         TokenElevationTypeFull,
         TokenElevationTypeLimited
     } TOKEN_ELEVATION_TYPE, *PTOKEN_ELEVATION_TYPE;
+#endif
 
     Q_OBJECT
     QTimer timer_;
@@ -89,11 +92,14 @@ class LH_QtPlugin_NowPlaying : public LH_QtPlugin
     QElapsedTimer elapsedTime_;
     bool forceClose_;
 #endif
+#ifdef Q_OS_WIN
     HWND hWnd_iTunes_warn_cache_;
     HWND hWnd_Foobar_warn_cache_;
+#endif
 
     QStringList priorities_;
 
+#ifdef Q_OS_WIN
 
     QString getWindowClass(LPCSTR windowCaption)
     {
@@ -131,6 +137,9 @@ class LH_QtPlugin_NowPlaying : public LH_QtPlugin
         if (hProcess != NULL)
             TerminateProcess(hProcess, uExitCode);
     }
+#else
+    bool playerControlCheck();
+#endif
 
 public:
     QList<LH_Qt_int*> setup_priorities_;
@@ -143,13 +152,14 @@ public:
     LH_Qt_QString *setup_heading_playerConfig_;
     LH_Qt_QString *setup_heading_playerConfig_break1_;
     QHash<QString, LH_Qt_bool*> setup_enable_players_;
-    LH_Qt_QString *setup_vlc_port_;
-    LH_Qt_QString *setup_vlc_password_;
+    // The VLC settings exist on Windows only.
+    LH_Qt_QString *setup_vlc_port_ = nullptr;
+    LH_Qt_QString *setup_vlc_password_ = nullptr;
 
     LH_Qt_QString *setup_heading_keyBindings_;
     LH_Qt_QString *setup_heading_keyBindings_break1_;
     LH_Qt_QString *setup_heading_keyBindings_break2_;
-    LH_Qt_bool *setup_media_keys_VLC_;
+    LH_Qt_bool *setup_media_keys_VLC_ = nullptr;
     LH_Qt_InputState *setup_input_play_pause_;
     LH_Qt_InputState *setup_input_stop_;
     LH_Qt_InputState *setup_input_next_;

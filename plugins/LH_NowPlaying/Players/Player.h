@@ -27,12 +27,15 @@
 #include "Cover.h"
 #endif
 
-//#include <Psapi.h>
+#include <QtGlobal>
 #include <string>
 #include <map>
+#ifdef Q_OS_WIN
+// The Windows players include their system headers through this one.
 #include <process.h>
 #include <windows.h>
 #include <winuser.h>
+#endif
 
 #include <QString>
 #include <QRegularExpression>
@@ -88,11 +91,11 @@ public:
 	void AddInstance();
 	void RemoveInstance();
 	void UpdateMeasure();
-	void AddMeasure(INT type);
+	void AddMeasure(int type);
 	virtual void UpdateData() = 0;
 
 	bool IsInitialized() { return m_Initialized; }
-	UINT GetTrackCount() { return m_TrackCount; }
+	unsigned GetTrackCount() { return m_TrackCount; }
 
 	void FindCover();
 	void FindLyrics();
@@ -118,10 +121,10 @@ public:
     QString GetCoverPath() { return QString::fromStdWString( m_CoverPath ); }
     QString GetFilePath()  { return QString::fromStdWString( m_FilePath ); }
     virtual QString GetPlayer()    { return m_PlayerName; }
-    UINT GetDuration() { return m_Duration; }
-	UINT GetPosition() { return m_Position; }
-	UINT GetRating() { return m_Rating; }
-	UINT GetVolume() { return m_Volume; }
+    unsigned GetDuration() { return m_Duration; }
+	unsigned GetPosition() { return m_Position; }
+	unsigned GetRating() { return m_Rating; }
+	unsigned GetVolume() { return m_Volume; }
 	bool GetShuffle() { return m_Shuffle; }
 	bool GetRepeat() { return m_Repeat; }
     void SetPlayer(QString s) { m_PlayerName = s; }
@@ -135,12 +138,12 @@ protected:
     void UpdateCachedArtwork(QString NewFilePath) { if(!m_artworkCache) return; m_artworkCache->album = GetAlbum(); m_artworkCache->artist = GetArtist(); m_artworkCache->cacheFile = NewFilePath; }
 
 	bool m_Initialized;
-	UINT m_InstanceCount;
-	UINT m_UpdateCount;
-	UINT m_TrackCount;
+	unsigned m_InstanceCount;
+	unsigned m_UpdateCount;
+	unsigned m_TrackCount;
 	std::wstring m_TempCoverPath;
 
-	INT m_Measures;
+	int m_Measures;
 	PLAYSTATE m_State;
     std::wstring m_Artist;
     std::wstring m_Title;
@@ -148,10 +151,10 @@ protected:
 	std::wstring m_Lyrics;
     std::wstring m_CoverPath;		// Path to cover art image
 	std::wstring m_FilePath;		// Path to playing file
-	UINT m_Duration;				// Track duration in seconds
-	UINT m_Position;				// Current position in seconds
-	UINT m_Rating;					// Track rating from 0 to 100
-	UINT m_Volume;					// Volume from 0 to 100
+	unsigned m_Duration;				// Track duration in seconds
+	unsigned m_Position;				// Current position in seconds
+	unsigned m_Rating;					// Track rating from 0 to 100
+	unsigned m_Volume;					// Volume from 0 to 100
 	bool m_Shuffle;
 	bool m_Repeat;
     ArtworkCache *m_artworkCache;

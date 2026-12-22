@@ -21,7 +21,7 @@
 
 #include "Player.h"
 
-// Any player that publishes a Windows media session (see
+// Any player that the system's media controls show (see
 // SystemMediaSession.h): title, artist, album, cover art, position, and the
 // play, pause, stop, next and previous commands.
 class CPlayerSystem : public CPlayer

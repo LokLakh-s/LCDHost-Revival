@@ -58,8 +58,8 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   and make page capture reliable with Qt WebEngine (animated and
   JavaScript-driven pages).
 - 🚧 **Now Playing**: use the operating system media APIs (✅ Windows System
-  Media Transport Controls, ⬜ MPRIS on Linux, which needs the plugin to build
-  on Linux first) so that any modern player works,
+  Media Transport Controls, ✅ MPRIS on Linux, where the plugin now builds with
+  this player only) so that any modern player works,
   instead of per-player window hacks that broke over time (Spotify, iTunes /
   Apple Music). ✅ Support the VLC web interface password. ⬜ Check whether
   the "MSN Now Playing" message receiver is still useful.

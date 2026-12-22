@@ -127,9 +127,11 @@ bool LH_NowPlayingImage::loadPlaceholderImage(QImage *img)
         else
         if(playerName.startsWith("VLC"))
             placeholderName="vlc";
+#ifdef Q_OS_WIN
         else
         if(playerName.startsWith(CPlayerWLM::WLMPlayerName()))
             placeholderName="wmp"; // No image available for WLM-based stuff obviously, so use the WMP icon
+#endif
 
         placeholderName = QString("player_%1").arg(placeholderName);
         break;

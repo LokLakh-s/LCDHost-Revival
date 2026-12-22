@@ -27,7 +27,8 @@ date. See the [roadmap](ROADMAP.md).
 - Layout editor with live preview, drag and drop, and per-element settings.
 - Plugins for text, dials, bars, graphs, images, decorations, cursors and
   menus, logic, weather (from [Open-Meteo](https://open-meteo.com/)), system monitoring (AIDA64, MSI Afterburner, CoreTemp, GPU-Z,
-  HWiNFO, SpeedFan), now playing (iTunes, Winamp, foobar2000, VLC, Spotify),
+  HWiNFO, SpeedFan), now playing (any MPRIS player on Linux; iTunes, Winamp,
+  foobar2000, VLC, Spotify and the Windows media overlay on Windows),
   TeamSpeak 3, web pages and RSS feeds.
 - Free output drivers for the Logitech G13, G15, G19, G510 and Z-10 LCDs
   (direct HID/USB, no Logitech software needed), which also report the

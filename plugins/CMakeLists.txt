@@ -10,6 +10,7 @@ add_subdirectory(LH_Lg160x43)
 add_subdirectory(LH_Lg320x240)
 add_subdirectory(LH_LgBacklight)
 add_subdirectory(LH_Mailcount)
+add_subdirectory(LH_NowPlaying)
 add_subdirectory(LH_TS3)
 add_subdirectory(LH_VirtualLCD)
 add_subdirectory(LH_Weather)
@@ -24,7 +25,6 @@ if(WIN32)
     add_subdirectory(LH_DriveStats)
     add_subdirectory(LH_LCoreReboot)
     add_subdirectory(LH_Monitoring)
-    add_subdirectory(LH_NowPlaying)
 
     # Optional: the LCD plugin that goes through Logitech Gaming Software
     # needs your own copy of the proprietary Logitech LCD SDK, see README.md.

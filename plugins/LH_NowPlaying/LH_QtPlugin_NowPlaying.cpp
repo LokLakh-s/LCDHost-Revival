@@ -38,7 +38,9 @@
 
 #include <QFileInfo>
 #include <QDebug>
+#ifdef Q_OS_WIN
 #include "Internet.h"
+#endif
 
 LH_PLUGIN(LH_QtPlugin_NowPlaying)
 
@@ -46,8 +48,18 @@ CPlayer* player;
 ArtworkCache* artworkCache;
 bool isElevated;
 
+#ifdef Q_OS_WIN
 #if !defined(TokenElevationType)
 #define TokenElevationType 18
+#endif
+#else
+// What the plugin follows while no player plays (on Windows, the receiver
+// of the MSN messages of the players).
+class CPlayerNone : public CPlayer
+{
+public:
+    void UpdateData() override {}
+};
 #endif
 
 char __lcdhostplugin_xml[] =
@@ -64,6 +76,7 @@ char __lcdhostplugin_xml[] =
   "Displays the currently playing track from various music players."
   "</shortdesc>"
   "<longdesc>"
+#ifdef Q_OS_WIN
 "This plugin provides displays information about the currently playing track in one of several popular "
 "3rd-party music players: "
 "<style type='text/css'>"
@@ -190,11 +203,19 @@ char __lcdhostplugin_xml[] =
 "<br/><br/><sup>3</sup> Some users of 64 bit windows report that the MSN interface does not function with any application (i.e. the issue is unrelated to LCDHost); others have reported no problem."
 "<br/><br/><sup>4</sup> The MSN interface only supports the seperate Artist, Album &amp; Track details, hence players using this system cannot display the progress bar or album art and cannot access or set shuffle/repeat data."
 "<br/><br/><sup>5</sup> The Title bar interface only supports the seperate Artist &amp; Track details, not the album name. As with MSN, players using this system cannot display the progress bar or album art."
+#else
+"This plugin shows the track playing in any player that supports MPRIS, as the media controls of the "
+"desktop do: Spotify, VLC, Rhythmbox, Elisa, Audacious, web browsers and most others. Title, artist, album, "
+"album art and progress work with all of them, and so do the play, pause, stop, next and previous commands. "
+"When several players run, the one that plays is shown."
+#endif
 "</longdesc>"
 "</lcdhostplugin>";
 
 const char *LH_QtPlugin_NowPlaying::userInit() {
+#ifdef Q_OS_WIN
     CInternet::Initialize();
+#endif
 
     artworkCache = new ArtworkCache;
     artworkCache->cachePath = QString::fromUtf8(state()->dir_data);
@@ -237,6 +258,7 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
                  "<p style='white-space:nowrap'>These settings determine what player will be selected when more than one is open.</p><p>Priority #1 will be chosen over #2, etc.</p><p>Note however that once NowPlaying has \"locked on\" to a player it will ignore all others (regardless of priority) until the selected player is closed. In other words, to ensure LCDHost takes it's now playing data from the correct player, open the correct player first!</p><p>Note also that due to the way the MSN protocol works, LCDHost cannot \"lock on\" to players using this method.</p>");
     //---------------------------------------------------------------------------------------
 
+#ifdef Q_OS_WIN
     setup_enable_players_.insert("iTunes", new LH_Qt_bool(this, "^Read data from iTunes" , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("Winamp", new LH_Qt_bool(this, "^Read data from Winamp" , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("Foobar", new LH_Qt_bool(this, "^Read data from Foobar" , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
@@ -244,15 +266,20 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
     setup_enable_players_.insert("VLC", new LH_Qt_bool(this, "^Read data from VLC"    , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("System", new LH_Qt_bool(this, "^Read data from any player through Windows (media overlay)", true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("MSN", new LH_Qt_bool(this, "^Read data from other players (MSN interface)" , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK | LH_FLAG_READONLY) ) ;
+#else
+    setup_enable_players_.insert("System", new LH_Qt_bool(this, "^Read data from any player through MPRIS (desktop media controls)", true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+#endif
 
     setup_heading_playerConfig_break1_ = new LH_Qt_QString(this, "~pc_hr1", "<hr />", LH_FLAG_HIDETITLE | LH_FLAG_NOSINK | LH_FLAG_NOSOURCE | LH_FLAG_NOSAVE_DATA, lh_type_string_html);
 
+#ifdef Q_OS_WIN
     (setup_vlc_port_ = new LH_Qt_QString(this, "VLC Port","8080", LH_FLAG_NOSOURCE | LH_FLAG_NOSINK))->setHelp(
                 "Specify the port the VLC web admin interface runs on (default is 8080).");
     // Plugin settings are stored on this computer, never in a layout.
     (setup_vlc_password_ = new LH_Qt_QString(this, "VLC Password","", LH_FLAG_NOSOURCE | LH_FLAG_NOSINK))->setHelp(
                 "The password of the VLC web interface, which VLC 2.1 and later require: in VLC, Tools &gt; Preferences, "
                 "Show settings: All, Interface &gt; Main interfaces &gt; Lua, Lua HTTP Password.");
+#endif
 
     //---------------------------------------------------------------------------------------
 
@@ -268,7 +295,9 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
     setup_input_prev_ = new LH_Qt_InputState(this, "Previous Track", "", LH_FLAG_NOSOURCE | LH_FLAG_NOSINK);
     connect( setup_input_prev_, SIGNAL(input(QString,int,int)), this, SLOT(controlPrevClick(QString,int,int)) );
 
+#ifdef Q_OS_WIN
     setup_media_keys_VLC_ = new LH_Qt_bool(this, "^Enable VLC Player Control", true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK);
+#endif
 
     setup_heading_keyBindings_break1_ = new LH_Qt_QString(this, "~kb_hr2", "<hr />", LH_FLAG_HIDETITLE | LH_FLAG_NOSINK | LH_FLAG_NOSOURCE | LH_FLAG_NOSAVE_DATA, lh_type_string_html);
     (setup_heading_keyBindings_break2_ = new LH_Qt_QString(this, "~kb_hr3", "Advanced Key Bindings (Global):", LH_FLAG_HIDETITLE | LH_FLAG_NOSINK | LH_FLAG_NOSOURCE | LH_FLAG_NOSAVE_DATA, lh_type_string_html))->setHelp(
@@ -310,6 +339,7 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
 
     //---------------------------------------------------------------------------------------
 
+#ifdef Q_OS_WIN
     setup_priorities_.append( new LH_Qt_int(this, "iTunes Priority" , 1, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_priorities_.append( new LH_Qt_int(this, "Winamp Priority" , 2, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_priorities_.append( new LH_Qt_int(this, "Foobar Priority" , 3, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
@@ -319,6 +349,11 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
     // they publish a media session, with less detail.
     setup_priorities_.append( new LH_Qt_int(this, "System Priority" , 6, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_priorities_.append( new LH_Qt_int(this, "Others Priority" , 7, 7, 7, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK | LH_FLAG_READONLY | LH_FLAG_NOSAVE_DATA) ) ;
+#else
+    // One player only: each priority is the place of its player in the list.
+    setup_priorities_.append( new LH_Qt_int(this, "System Priority" , 1, 1, 1, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK | LH_FLAG_READONLY) ) ;
+    setup_priorities_.append( new LH_Qt_int(this, "Others Priority" , 2, 2, 2, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK | LH_FLAG_READONLY | LH_FLAG_NOSAVE_DATA) ) ;
+#endif
     for(int i=0; i<setup_priorities_.count(); i++)
         connect( setup_priorities_[i], SIGNAL(changed()), this, SLOT(reorderPriorities()) );
 
@@ -343,13 +378,16 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
     setup_source_status_ = new LH_Qt_QString(this, "Playing Status", "", LH_FLAG_HIDDEN | LH_FLAG_NOSAVE_DATA | LH_FLAG_NOSAVE_LINK);
     setup_source_status_->setPublishPath("/3rdParty/Music/Playing Status");
 
+#ifdef Q_OS_WIN
     isElevated = (GetElevationState(GetCurrentProcessId()) == ELEVATION_ELEVATED);
     //if(isElevated)
     //    qWarning() << "LCDHost is running as administrator. LH_NowPlaying will crash if iTunes is opened without also being run as administrator.";
 
+#else
+    isElevated = false;
+#endif
     connect( this, SIGNAL(initialized()), this, SLOT(doneInitialize()) );
 
-    qDebug() << getWindowClass("VLC media player");
     return 0;
 }
 
@@ -363,7 +401,7 @@ bool LH_QtPlugin_NowPlaying::playerControlCheck()
     if(!player)
         return false;
     QString playerName = player->GetPlayer();
-    if(playerName.startsWith("VLC"))
+    if(playerName.startsWith("VLC") && setup_media_keys_VLC_)
         return setup_media_keys_VLC_->value();
     else
         return false; // other players support it natively
@@ -435,7 +473,9 @@ void LH_QtPlugin_NowPlaying::userTerm() {
     player = NULL;
     CPlayerSystem::Shutdown();
     if(artworkCache) delete artworkCache;
+#ifdef Q_OS_WIN
     CInternet::Finalize();
+#endif
 }
 
 void LH_QtPlugin_NowPlaying::refresh_data() {
@@ -443,6 +483,7 @@ void LH_QtPlugin_NowPlaying::refresh_data() {
     {
         if(player->GetPlayer()=="")
         {
+#ifdef Q_OS_WIN
             bool elevationsMatch = false;
             HWND hWnd_iTunes = FindWindowA("iTunes", NULL);
             HWND hWnd_Foobar = FindWindowA("{97E27FAA-C0B3-4b8e-A693-ED7881E99FC1}", NULL);
@@ -556,6 +597,14 @@ void LH_QtPlugin_NowPlaying::refresh_data() {
                     break;
                 }
             }
+#else
+            if (setup_enable_players_.value("System")->value() && CPlayerSystem::Available())
+            {
+                delete player;
+                player = CPlayerSystem::Create();
+                player->SetPlayer("System");
+            }
+#endif
 
 
 
@@ -567,6 +616,7 @@ void LH_QtPlugin_NowPlaying::refresh_data() {
                 player->AddInstance();
             }
         } else {
+#ifdef Q_OS_WIN
             if(player->GetPlayer()=="iTunes")
                 if (!setup_enable_players_.value("iTunes")->value() || !FindWindowA("iTunes", NULL))
                 {
@@ -588,6 +638,7 @@ void LH_QtPlugin_NowPlaying::refresh_data() {
             if(player->GetPlayer()=="VLC")
                 if (!setup_enable_players_.value("VLC")->value() || !CPlayerVLC::TestUrl(setup_vlc_port_->value().toStdWString(), setup_vlc_password_->value()))
                     return clearPlayer();
+#endif
             if(player->GetPlayer().startsWith("System"))
                 if (!setup_enable_players_.value("System")->value() || !CPlayerSystem::Available())
                     return clearPlayer();
@@ -613,8 +664,12 @@ void LH_QtPlugin_NowPlaying::clearPlayer()
         player = NULL;
     }
 
+#ifdef Q_OS_WIN
     player = CPlayerWLM::Create();
     player->SetPlayer(CPlayerWLM::WLMPlayerName());
+#else
+    player = new CPlayerNone();
+#endif
 
     if(artworkCache)
     {
@@ -625,6 +680,7 @@ void LH_QtPlugin_NowPlaying::clearPlayer()
     emit updated_data();
 }
 
+#ifdef Q_OS_WIN
 LH_QtPlugin_NowPlaying::elevationState LH_QtPlugin_NowPlaying::GetElevationState(DWORD PID)    // Returns 0 if process is elevated, 1 if process is not elevated or -1 if a function fails.
 {
     elevationState result = ELEVATION_UNKNOWN;
@@ -657,6 +713,7 @@ LH_QtPlugin_NowPlaying::elevationState LH_QtPlugin_NowPlaying::GetElevationState
     //qDebug() << "GetCurrentProcessID function call failed: " << getLastErrorMessage();
     return result;
 }
+#endif
 
 void LH_QtPlugin_NowPlaying::reorderPriorities()
 {
@@ -705,13 +762,16 @@ void LH_QtPlugin_NowPlaying::selectPage(QObject *sender)
     setup_heading_playerConfig_break1_->setVisible(sender == setup_page_playerConfig_);
     for(int i=0; i<setup_enable_players_.keys().count(); i++)
         setup_enable_players_[setup_enable_players_.keys().at(i)]->setVisible(sender == setup_page_playerConfig_);
-    setup_vlc_port_->setVisible(sender == setup_page_playerConfig_);
-    setup_vlc_password_->setVisible(sender == setup_page_playerConfig_);
+    if (setup_vlc_port_)
+        setup_vlc_port_->setVisible(sender == setup_page_playerConfig_);
+    if (setup_vlc_password_)
+        setup_vlc_password_->setVisible(sender == setup_page_playerConfig_);
 
     setup_heading_keyBindings_->setVisible(sender == setup_page_keyBindings_);
     setup_heading_keyBindings_break1_->setVisible(sender == setup_page_keyBindings_);
     setup_heading_keyBindings_break2_->setVisible(sender == setup_page_keyBindings_);
-    setup_media_keys_VLC_->setVisible(sender == setup_page_keyBindings_);
+    if (setup_media_keys_VLC_)
+        setup_media_keys_VLC_->setVisible(sender == setup_page_keyBindings_);
     setup_input_play_pause_->setVisible(sender == setup_page_keyBindings_);
     setup_input_stop_->setVisible(sender == setup_page_keyBindings_);
     setup_input_next_->setVisible(sender == setup_page_keyBindings_);

@@ -61,3 +61,21 @@ if(NOT WIN32 AND NOT APPLE)
         ${SRC}/applications/lh_hid ${SRC}/plugins/LH_Lg160x43 ${SRC}/plugins/LH_Lg320x240)
     target_link_libraries(tst_hid PRIVATE PkgConfig::HIDAPI)
 endif()
+
+# The MPRIS reader of Now Playing (Linux), against fake players on a private
+# session bus that dbus-run-session starts for the test.
+if(NOT WIN32 AND NOT APPLE)
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    add_executable(tst_mpris mpris/tst_mpris.cpp
+        ${SRC}/plugins/LH_NowPlaying/Players/SystemMediaSession_mpris.cpp
+        ${SRC}/plugins/LH_NowPlaying/Players/SystemMediaSession.h)
+    set_target_properties(tst_mpris PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}$<0:>")
+    target_include_directories(tst_mpris PRIVATE ${SRC}/plugins/LH_NowPlaying/Players)
+    target_link_libraries(tst_mpris PRIVATE Qt6::Core Qt6::Test Qt6::DBus Qt6::Network)
+    find_program(DBUS_RUN_SESSION dbus-run-session)
+    if(DBUS_RUN_SESSION)
+        add_test(NAME tst_mpris COMMAND ${DBUS_RUN_SESSION} -- $<TARGET_FILE:tst_mpris>)
+    else()
+        message(STATUS "dbus-run-session not found: tst_mpris is built but not run")
+    endif()
+endif()

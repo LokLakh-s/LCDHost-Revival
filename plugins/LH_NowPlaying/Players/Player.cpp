@@ -20,6 +20,8 @@
 #include <QRegularExpression>
 #include <QDebug>
 #include <QFile>
+#include <QDir>
+#include <QCoreApplication>
 
 /*
 ** CPlayer
@@ -44,10 +46,15 @@ CPlayer::CPlayer() :
     m_PlayerName()
 {
 	// Get temporary file for cover art
+#ifdef Q_OS_WIN
 	WCHAR buffer[MAX_PATH];
 	GetTempPath(MAX_PATH, buffer);
 	GetTempFileName(buffer, L"cvr", 0, buffer);
 	m_TempCoverPath = buffer;
+#else
+	m_TempCoverPath = QStringLiteral("%1/lh_nowplaying_cover_%2")
+		.arg(QDir::tempPath()).arg(QCoreApplication::applicationPid()).toStdWString();
+#endif
 }
 
 QString CPlayer::replace_tokens(QString str, bool hidePlayingState)
@@ -111,7 +118,7 @@ void CPlayer::replace_token(QString &str, QString token, uint seconds, uint tota
 */
 CPlayer::~CPlayer()
 {
-	DeleteFile(m_TempCoverPath.c_str());
+	QFile::remove(QString::fromStdWString(m_TempCoverPath));
 }
 
 /*
@@ -147,7 +154,7 @@ void CPlayer::RemoveInstance()
 ** Called during initialization of any measure.
 **
 */
-void CPlayer::AddMeasure(INT type)
+void CPlayer::AddMeasure(int type)
 {
 	m_Measures |= type;
 }

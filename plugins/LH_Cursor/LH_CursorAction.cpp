@@ -65,7 +65,7 @@ const char *LH_CursorAction::userInit()
     rcvr_ = new LH_CursorReceiver(this, SLOT(stateChangeAction(bool,bool)));
 
     setup_jump_to_ = new LH_Qt_InputState(this, "Quick Select", "", LH_FLAG_NOSOURCE | LH_FLAG_NOSINK);
-    setup_jump_to_->setHelp("This optional field allows you to bind a specific key to this coordinate; when that key is pressed the cursor immediately jumps to and selects the coordintes.<br/>"
+    setup_jump_to_->setHelp("This optional field allows you to bind a specific key to this coordinate; when that key is pressed the cursor immediately jumps to and selects the coordinates.<br/>"
                                "<br/>"
                                "Note that this functionality is meant more for pages than for menus, but can be used on either."
                                );

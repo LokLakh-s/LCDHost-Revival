@@ -27,6 +27,11 @@ Versions up to 0.0.38 were released by the original author; see the
   language. Plugin settings stay in English.
 - User documentation: a [layout editor guide](docs/LAYOUT_EDITOR.md) and a
   [plugin reference](docs/PLUGINS.md).
+- Now Playing on Linux: the track, album art and progress of any player that
+  supports MPRIS (Spotify, VLC, Rhythmbox, Elisa, web browsers...), which
+  also obeys the play, pause, stop, next and previous commands. When several
+  players run, the one that plays is shown. A CI test checks the reader
+  against fake players.
 
 ### Fixed
 
@@ -99,11 +104,6 @@ Versions up to 0.0.38 were released by the original author; see the
   layouts that read its memory: it was left out of the build and no longer
   compiled.
 
-## [0.4.0] - 2026-12-22
-
-### Added
-
-- Now Playing (Windows 10 and later): any player that shows what it plays in
 ### Security
 
 - Now Playing Remote Control: **Open Player** no longer starts the program
@@ -112,6 +112,11 @@ Versions up to 0.0.38 were released by the original author; see the
   Control show it with an **Allow this program** button. The approval is
   stored on your computer for that program, never in the layout.
 
+## [0.4.0] - 2026-12-22
+
+### Added
+
+- Now Playing (Windows 10 and later): any player that shows what it plays in
   the media overlay of Windows (Spotify, web browsers, Media Player, Apple
   Music, MusicBee...) is read through the system media sessions: title,
   artist, album, cover art, position, and the play, pause, stop, next and

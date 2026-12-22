@@ -19,7 +19,7 @@
 #include "PlayerSystem.h"
 #include "SystemMediaSession.h"
 
-#include <cstdio>
+#include <QFile>
 
 CPlayer* CPlayerSystem::c_Player = NULL;
 
@@ -101,14 +101,11 @@ void CPlayerSystem::UpdateData()
         m_CoverPath.clear();
         if (!snapshot.cover.empty())
         {
-            FILE* f = _wfopen(m_TempCoverPath.c_str(), L"wb");
-            if (f)
-            {
-                const bool written = fwrite(snapshot.cover.data(), 1, snapshot.cover.size(), f) == snapshot.cover.size();
-                fclose(f);
-                if (written)
-                    m_CoverPath = m_TempCoverPath;
-            }
+            QFile f(QString::fromStdWString(m_TempCoverPath));
+            const qint64 size = qint64(snapshot.cover.size());
+            if (f.open(QIODevice::WriteOnly | QIODevice::Truncate) &&
+                f.write(reinterpret_cast<const char *>(snapshot.cover.data()), size) == size)
+                m_CoverPath = m_TempCoverPath;
         }
     }
 }
