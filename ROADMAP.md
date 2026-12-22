@@ -51,11 +51,13 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
 
 - ✅ **Weather**: replace the defunct Yahoo Weather API with
   [Open-Meteo](https://open-meteo.com/) (free, no API key).
-- ⬜ **RSS and web pages** (WebKit plugin): follow every kind of HTTP
-  redirect, report network errors, resolve relative URLs, and make page
-  capture reliable with Qt WebEngine (animated and JavaScript-driven pages).
-- ⬜ **Now Playing**: use the operating system media APIs (Windows System
-  Media Transport Controls, MPRIS on Linux) so that any modern player works,
+- ✅ **RSS and web pages** (WebKit plugin): follow every kind of HTTP
+  redirect, report network errors, resolve relative URLs, read Atom feeds,
+  and make page capture reliable with Qt WebEngine (animated and
+  JavaScript-driven pages).
+- 🚧 **Now Playing**: use the operating system media APIs (✅ Windows System
+  Media Transport Controls, ⬜ MPRIS on Linux, which needs the plugin to build
+  on Linux first) so that any modern player works,
   instead of per-player window hacks that broke over time (Spotify, iTunes /
   Apple Music). Support the VLC web interface password. Check whether the
   "MSN Now Playing" message receiver is still useful.

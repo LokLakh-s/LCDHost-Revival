@@ -8,6 +8,38 @@ Versions up to 0.0.38 were released by the original author; see the
 
 ## [Unreleased]
 
+### Added
+
+- Now Playing (Windows 10 and later): any player that shows what it plays in
+  the media overlay of Windows (Spotify, web browsers, Media Player, Apple
+  Music, MusicBee...) is read through the system media sessions: title,
+  artist, album, cover art, position, and the play, pause, stop, next and
+  previous commands. **Read data from any player through Windows** in the
+  player settings; its priority comes after the players found by name.
+- RSS: Atom and RSS 1.0 feeds, besides RSS 2.0, with the author, date and
+  thumbnail of each entry.
+
+### Fixed
+
+- Web pages, HTML and RSS bodies were blank since the move to Qt 6 (0.1.0):
+  WebKitServer rejected every request (its messages ended with one byte
+  where it read four), and the plugin did not start WebKitServer when it was
+  not running (a signal renamed in Qt 6). A CI test now renders pages with
+  WebKitServer.
+- TeamSpeak: connection errors are handled again (the same renamed signal).
+- RSS: a feed that cannot be read shows why ("RSS feed unavailable: ...")
+  instead of "Loading RSS feed" forever, and the reason is in the log. The
+  headlines stay on screen while the feed is refreshed, every kind of
+  redirect is followed (except from HTTPS to HTTP), relative links are
+  resolved, and a request gives up after 30 seconds.
+- RSS: the title or link of an image inside an item no longer replaces those
+  of the item.
+- Web pages, HTML and RSS bodies: pages are drawn even when the WebKitServer
+  window is hidden or minimized, keep being captured (pages that finish
+  drawing late, animations, scripts), and HTML is loaded with its base
+  address, so that relative images (such as those of the layout folder)
+  appear.
+
 ### Security
 
 - Cursor Action: a layout no longer starts programs, or opens anything other
@@ -15,6 +47,8 @@ Versions up to 0.0.38 were released by the original author; see the
   The command is blocked and written to the log, and the settings of the
   action show it with an **Allow this program** button. The approval is
   stored on your computer for that exact command, never in the layout.
+- RSS: **Open in browser** only opens web pages (`http`, `https`); the link
+  comes from the feed.
 - DataViewer: a number format from a layout or from the data read (as in
   `{=...:%.2f}`) is only used when it holds a single `%f`, `%e` or `%g`
   conversion; others (`%s`, `%n`...) could crash LCDHost or write to its
