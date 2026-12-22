@@ -55,6 +55,7 @@
 #include "PlayerSpotify.h"
 #include "PlayerVLC.h"
 #include "PlayerWLM.h"
+#include "PlayerSystem.h"
 
 #include <QTime>
 #include <QTimer>

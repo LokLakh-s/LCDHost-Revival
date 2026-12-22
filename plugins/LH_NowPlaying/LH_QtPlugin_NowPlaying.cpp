@@ -182,6 +182,8 @@ char __lcdhostplugin_xml[] =
 
 "</table>"
 "<br/><br/>"
+"...any player that shows what it plays in the media overlay of Windows 10 or later (Spotify, web browsers, Media Player, Apple Music, MusicBee and many more): enable \"Read data from any player through Windows\"."
+"<br/><br/>"
 "...and any other player that supports the MSN Now Playing interface, such as <a href=\"http://www.last.fm/download/\">Last.fm</a>, <a href=\"http://getopenpandora.appspot.com/\">OpenPandora</a>, <a href=\"http://getsongbird.com/\">Songbird</a>(+<a href=\"http://addons.songbirdnest.com/addon/1204\">LiveTweeter</a>), <a href=\"http://www.zune.net\">Zune</a> and others."
 "<br/><br/><sup>1</sup> If LCDHost is running as an administrator and iTunes is not (or visa versa) LH_NowPlaying will crash. Either run both as administrator or neither."
 "<br/><br/><sup>2</sup> Foobar via Foo_Rainmeter.dll fully supports shuffle and repeat. The winamp spam dll supports sending shuffle and repeat toggle commands, but cannot read the values back."
@@ -240,6 +242,7 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
     setup_enable_players_.insert("Foobar", new LH_Qt_bool(this, "^Read data from Foobar" , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("Spotify", new LH_Qt_bool(this, "^Read data from Spotify", true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("VLC", new LH_Qt_bool(this, "^Read data from VLC"    , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+    setup_enable_players_.insert("System", new LH_Qt_bool(this, "^Read data from any player through Windows (media overlay)", true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("MSN", new LH_Qt_bool(this, "^Read data from other players (MSN interface)" , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK | LH_FLAG_READONLY) ) ;
 
     setup_heading_playerConfig_break1_ = new LH_Qt_QString(this, "~pc_hr1", "<hr />", LH_FLAG_HIDETITLE | LH_FLAG_NOSINK | LH_FLAG_NOSOURCE | LH_FLAG_NOSAVE_DATA, lh_type_string_html);
@@ -303,12 +306,15 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
 
     //---------------------------------------------------------------------------------------
 
-    setup_priorities_.append( new LH_Qt_int(this, "iTunes Priority" , 1, 1, 5, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
-    setup_priorities_.append( new LH_Qt_int(this, "Winamp Priority" , 2, 1, 5, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
-    setup_priorities_.append( new LH_Qt_int(this, "Foobar Priority" , 3, 1, 5, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
-    setup_priorities_.append( new LH_Qt_int(this, "Spotify Priority", 4, 1, 5, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
-    setup_priorities_.append( new LH_Qt_int(this, "VLC Priority"    , 5, 1, 5, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
-    setup_priorities_.append( new LH_Qt_int(this, "Others Priority" , 6, 6, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK | LH_FLAG_READONLY) ) ;
+    setup_priorities_.append( new LH_Qt_int(this, "iTunes Priority" , 1, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+    setup_priorities_.append( new LH_Qt_int(this, "Winamp Priority" , 2, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+    setup_priorities_.append( new LH_Qt_int(this, "Foobar Priority" , 3, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+    setup_priorities_.append( new LH_Qt_int(this, "Spotify Priority", 4, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+    setup_priorities_.append( new LH_Qt_int(this, "VLC Priority"    , 5, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+    // Last of the players found by name: it also sees the ones above when
+    // they publish a media session, with less detail.
+    setup_priorities_.append( new LH_Qt_int(this, "System Priority" , 6, 1, 6, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+    setup_priorities_.append( new LH_Qt_int(this, "Others Priority" , 7, 7, 7, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK | LH_FLAG_READONLY | LH_FLAG_NOSAVE_DATA) ) ;
     for(int i=0; i<setup_priorities_.count(); i++)
         connect( setup_priorities_[i], SIGNAL(changed()), this, SLOT(reorderPriorities()) );
 
@@ -422,6 +428,8 @@ void LH_QtPlugin_NowPlaying::controlShuffleClick()
 void LH_QtPlugin_NowPlaying::userTerm() {
     timer_.stop();
     if(player) delete player;
+    player = NULL;
+    CPlayerSystem::Shutdown();
     if(artworkCache) delete artworkCache;
     CInternet::Finalize();
 }
@@ -536,6 +544,13 @@ void LH_QtPlugin_NowPlaying::refresh_data() {
                     player->SetPlayer("VLC");
                     break;
                 }
+                if (priorities_.at(i) == "System" && CPlayerSystem::Available())
+                {
+                    if(player) delete player;
+                    player = CPlayerSystem::Create();
+                    player->SetPlayer("System");
+                    break;
+                }
             }
 
 
@@ -568,6 +583,9 @@ void LH_QtPlugin_NowPlaying::refresh_data() {
                     return clearPlayer();
             if(player->GetPlayer()=="VLC")
                 if (!setup_enable_players_.value("VLC")->value() || !CPlayerVLC::TestUrl(setup_vlc_port_->value().toStdWString()))
+                    return clearPlayer();
+            if(player->GetPlayer().startsWith("System"))
+                if (!setup_enable_players_.value("System")->value() || !CPlayerSystem::Available())
                     return clearPlayer();
         }
 
