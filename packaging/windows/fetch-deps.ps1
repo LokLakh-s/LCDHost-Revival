@@ -1,6 +1,6 @@
 # Fetches the Windows dependencies of LCDHost at pinned versions, checks
-# their SHA-256 and builds libwdi and TagLib, then prints the variables qmake needs
-# (and adds them to $GITHUB_ENV on GitHub Actions).
+# their SHA-256 and builds libwdi and TagLib, then prints the variables the
+# CMake build needs (and adds them to $GITHUB_ENV on GitHub Actions).
 #
 # Usage: pwsh packaging/windows/fetch-deps.ps1 -Destination <directory>
 # Needs git, 7-Zip (7z), CMake and Visual Studio 2022 with the x64 and ARM64

@@ -27,7 +27,7 @@ jobs:
       # A stuck package mirror once held this job for six hours.
       - name: Install system dependencies
         timeout-minutes: 10
-        run: sudo apt-get update && sudo apt-get install -y libusb-1.0-0-dev libhidapi-dev libgl1-mesa-dev libxkbcommon-x11-0
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libusb-1.0-0-dev libhidapi-dev libgl1-mesa-dev libxkbcommon-x11-0
 
       # qtserialport: the NMEA position plugin, which the AppImage bundles
       # with Qt Positioning, needs it.
@@ -37,11 +37,14 @@ jobs:
           modules: 'qtwebengine qtwebchannel qtpositioning qtserialport'
           cache: true
 
+      # Compiler warnings fail the build.
       - name: Configure
-        run: mkdir build && cd build && qmake ../LCDHost.pro -r
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DLH_WARNINGS_AS_ERRORS=ON -DLH_BUILD_TESTS=ON
 
       - name: Build
-        run: make -C build -j"$(nproc)"
+        run: cmake --build build
 
       - name: Bundle layouts
         run: cp -r layouts build/LCDHost.app/
@@ -49,26 +52,12 @@ jobs:
       - name: Smoke test
         run: tests/smoke/run.sh build/LCDHost.app/bin 20
 
-      - name: HID unit tests
-        run: mkdir build-tests && cd build-tests && qmake ../tests/hid/tst_hid.pro && make -j"$(nproc)" && ./tst_hid
-
-      - name: RSS and Atom parser tests
-        run: mkdir build-rss && cd build-rss && qmake ../tests/rss/tst_rss.pro && make -j"$(nproc)" && ./tst_rss
-
-      # The reader of the Monitoring plugin, which is Windows only.
-      - name: HWiNFO shared memory reader tests
-        run: mkdir build-hwinfo && cd build-hwinfo && qmake ../tests/hwinfo/tst_hwinfo.pro && make -j"$(nproc)" && ./tst_hwinfo
-
-      - name: DataViewer address tests
-        run: mkdir build-dataviewer && cd build-dataviewer && qmake ../tests/dataviewer/tst_dataviewer.pro && make -j"$(nproc)" && ./tst_dataviewer
-
-      # Starts the built WebKitServer headless and checks the pages it draws.
-      - name: WebKitServer rendering test
+      # tests/: the HID layer, the RSS and Atom parser, the HWiNFO reader of
+      # the Monitoring plugin (Windows only), DataViewer addresses, and the
+      # pages the built WebKitServer draws headless.
+      - name: Unit tests
         timeout-minutes: 10
-        run: |
-          mkdir build-webkit && cd build-webkit
-          qmake ../tests/webkit/tst_webkitserver.pro && make -j"$(nproc)"
-          LH_WEBKITSERVER="$GITHUB_WORKSPACE/build/LCDHost.app/bin/WebKitServer" ./tst_webkitserver
+        run: ctest --test-dir build --output-on-failure --timeout 300
 
       - name: Simulated Logitech devices
         run: tests/hid/run-fake-devices.sh build/LCDHost.app/bin 15
@@ -78,10 +67,11 @@ jobs:
         timeout-minutes: 5
         run: tests/ts3/run.sh build/LCDHost.app/bin
 
-      # The version of the AppImage: LH_VERSION, plus the commit outside tags.
+      # The version of the AppImage: the version of CMakeLists.txt, plus the
+      # commit outside tags.
       - name: Build AppImage
         run: |
-          version=$(sed -n 's/^ *LH_VERSION=//p' qmakecache/qmakecache.pro)
+          version=$(packaging/version.sh)
           [ "$GITHUB_REF_TYPE" = tag ] || version="$version-${GITHUB_SHA::7}"
           packaging/linux/build-appimage.sh build/LCDHost.app "$version" appimage
 
@@ -125,17 +115,18 @@ jobs:
         shell: pwsh
         run: packaging/windows/fetch-deps.ps1 -Destination "$env:RUNNER_TEMP\deps"
 
+      # cl, named: the runner also has MinGW gcc in PATH. Compiler warnings
+      # fail the build.
       - name: Configure
         shell: cmd
-        run: mkdir build && cd build && qmake ..\LCDHost.pro -r
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+          -DCMAKE_PREFIX_PATH="%QT_ROOT_DIR%" -DLH_WARNINGS_AS_ERRORS=ON
 
-      # nmake builds one file at a time: /MP lets each cl call (qmake batches
-      # the files of a project) compile on every core.
       - name: Build
         shell: cmd
-        env:
-          CL: /MP
-        run: cd build && nmake /NOLOGO
+        run: cmake --build build
 
       - name: Bundle Qt runtime and layouts
         shell: cmd
@@ -169,7 +160,8 @@ jobs:
           path: build/LCDHost.app
 
   # A pushed "v*" tag publishes a GitHub release with both builds. The tag
-  # must match LH_VERSION and have a section in CHANGELOG.md.
+  # must match the version of CMakeLists.txt and have a section in
+  # CHANGELOG.md.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows]

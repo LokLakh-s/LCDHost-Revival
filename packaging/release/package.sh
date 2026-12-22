@@ -12,9 +12,9 @@ mkdir -p "$3"
 out=$(cd "$3" && pwd)
 src=$(cd "$(dirname "$0")/../.." && pwd)
 
-source_version=$(sed -n 's/^ *LH_VERSION=//p' "$src/qmakecache/qmakecache.pro")
+source_version=$("$src/packaging/version.sh")
 if [ "$source_version" != "$version" ]; then
-    echo "error: tag version $version does not match LH_VERSION $source_version" >&2
+    echo "error: tag version $version does not match the version $source_version of CMakeLists.txt" >&2
     exit 1
 fi
 
