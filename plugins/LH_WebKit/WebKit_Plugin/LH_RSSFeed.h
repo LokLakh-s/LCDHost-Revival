@@ -24,9 +24,8 @@
 #include <QElapsedTimer>
 #include <QUrl>
 #include <QWidget>
-#include <QBuffer>
-#include <QXmlStreamReader>
 #include <QDateTime>
+#include <QPointer>
 #include <QList>
 #include <QHash>
 
@@ -39,23 +38,9 @@
 #include <QObject>
 
 #include "LH_QtObject.h"
+#include "LH_RSSParser.h"
 
-struct RSSThumbnail
-{
-    QString url;
-    int width;
-    int height;
-};
-
-struct RSSItem
-{
-    QString title;
-    QString link;
-    QString description;
-    QString author;
-    QString pubDate;
-    RSSThumbnail thumbnail;
-};
+class QNetworkReply;
 
 class LH_RSSFeed: public QObject
 {
@@ -66,16 +51,17 @@ class LH_RSSFeed: public QObject
     QList<RSSItem> items_;
     int nowshowing_;
     int switchwait_;
-    QXmlStreamReader xml_;
     QUrl url_;
     QDateTime lastrefresh_;
     QElapsedTimer lastopen_;
     QElapsedTimer lastmove_;
 
     QNetworkAccessManager *nam_;
-    // int connectionId;
+    QPointer<QNetworkReply> reply_;
+    bool failed_;
 
-    void parseXml();
+    void setItems(const QList<RSSItem> &items);
+    void fail(const QString &reason);
 
     int refresh_;
     int delay_;

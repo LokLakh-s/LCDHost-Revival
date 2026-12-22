@@ -19,6 +19,7 @@ SOURCES += \
     LH_WebKitFile.cpp \
     LH_RSSText.cpp \
     LH_RSSFeed.cpp \
+    LH_RSSParser.cpp \
     LH_RSSInterface.cpp \
     LH_RSSBody.cpp
 
@@ -31,5 +32,6 @@ HEADERS += \
     LH_WebKitFile.h \
     LH_RSSText.h \
     LH_RSSFeed.h \
+    LH_RSSParser.h \
     LH_RSSInterface.h \
     LH_RSSBody.h

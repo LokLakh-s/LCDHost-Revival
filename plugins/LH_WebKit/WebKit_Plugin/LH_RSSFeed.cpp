@@ -29,7 +29,7 @@ LH_RSSFeed::LH_RSSFeed(QString feedUrl, int refreshTime, int delayTime) :
     nowshowing_(-1),
     switchwait_(0),
     nam_(0),
-    // connectionId(0),
+    failed_(false),
     refresh_(refreshTime),
     delay_(delayTime)
 {
@@ -46,7 +46,7 @@ LH_RSSFeed::LH_RSSFeed(QString feedUrl, int refreshTime, int delayTime) :
     notifyTimer_.start();
 }
 
-static RSSItem empty_rss_item = {"", "", "", "", "", {"",0,0}};
+static const RSSItem empty_rss_item;
 
 RSSItem LH_RSSFeed::item(int mod)
 {
@@ -71,8 +71,14 @@ void LH_RSSFeed::openItem(int mod)
             if( index >= items_.size() ) index = 0;
             if( index < 0 ) index = items_.size()-1;
 
+            // Only web pages: the link comes from the feed, and other
+            // schemes (file:, protocol handlers) could start programs.
+            const QUrl link = QUrl::fromUserInput(items_.at(index).link);
             lastopen_.restart();
-            QDesktopServices::openUrl( QUrl::fromUserInput(items_.at(index).link) );
+            if (link.scheme() == "http" || link.scheme() == "https")
+                QDesktopServices::openUrl(link);
+            else
+                qWarning() << "LH_RSSFeed: not opening" << link.toString() << "(not a web page)";
         }
     }
 }
@@ -139,6 +145,7 @@ void LH_RSSFeed::setUrl(QString u)
     if(url_.toString() != u)
     {
         url_.setUrl( u );
+        items_.clear();
         emit urlChanged();
         fetch();
     }
@@ -196,12 +203,20 @@ int LH_RSSFeed::notify(int code,void* param)
 
 void LH_RSSFeed::fetch()
 {
-    emit begin();
     lastrefresh_ = QDateTime::currentDateTime();
-    nowshowing_ = -1;
-    switchwait_ = 0;
-    items_.clear();
-    xml_.clear();
+    if (reply_)
+        reply_->abort();
+    // Keep showing the current items while they are refreshed.
+    if (items_.isEmpty() || failed_)
+    {
+        failed_ = false;
+        items_.clear();
+        nowshowing_ = -1;
+        switchwait_ = 0;
+        emit begin();
+    }
+    if (url_.isEmpty())
+        return;
 
     QNetworkProxyQuery npq(url_);
     QList<QNetworkProxy> listOfProxies = QNetworkProxyFactory::systemProxyForQuery(npq);
@@ -209,91 +224,75 @@ void LH_RSSFeed::fetch()
         if(listOfProxies.at(0).type() != QNetworkProxy::NoProxy)
             nam_->setProxy(listOfProxies.at(0));
 
-    nam_->get( QNetworkRequest(url_) );
+    QNetworkRequest request(url_);
+    // Follow redirects (301, 302, 307, 308), except from HTTPS to HTTP.
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    request.setTransferTimeout(30000);
+    // Some sites refuse requests without a browser-like user agent.
+    request.setHeader(QNetworkRequest::UserAgentHeader,
+                      QStringLiteral("LCDHost (+https://github.com/LokLakh-s/LCDHost-Revival)"));
+    request.setRawHeader("Accept", "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.1");
+    reply_ = nam_->get(request);
 }
 
 void LH_RSSFeed::finished( QNetworkReply* reply )
 {
-    if( reply )
-    {
-        if( reply->error() == QNetworkReply::NoError )
-        {
-            if( reply->attribute(QNetworkRequest::HttpStatusCodeAttribute) == 200 )
-            {
-                xml_.addData(reply->readAll());
-                parseXml();
-            }
-            else if( reply->attribute(QNetworkRequest::HttpStatusCodeAttribute) == 301 )
-            {
-                QString dest = reply->header(QNetworkRequest::LocationHeader).toString();
-                qDebug() << "LH_RSSFeed: Changing URL, content permanently moved to" << dest;
-                url_ = QUrl::fromUserInput( dest );
-                emit urlChanged();
-                fetch();
-            }
-            else
-            {
-                qWarning() << "LH_RSSFeed: HTTP code" << reply->attribute(QNetworkRequest::HttpStatusCodeAttribute) << reply->errorString() << reply->url().toString();
-            }
-        }
-        else
-        {
+    if (!reply)
+        return;
+    reply->deleteLater();
+    if (reply != reply_)
+        return; // an earlier request, replaced by a newer one
+    reply_ = nullptr;
 
-        }
-        reply->deleteLater();
-    }
-    if( items_.size() > 0 )
+    if (reply->error() != QNetworkReply::NoError)
     {
-        nowshowing_ = 0;
-        switchwait_ = 0;
-        emit changed();
-        emit finished();
+        if (reply->error() != QNetworkReply::OperationCanceledError)
+            fail(reply->errorString());
+        return;
     }
+    const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    if (status != 200)
+    {
+        fail(QString("HTTP %1").arg(status));
+        return;
+    }
+
+    QString error;
+    const QList<RSSItem> items = parseRssFeed(reply->readAll(), reply->url(), &error);
+    if (!error.isEmpty())
+        fail(error);
+    else if (items.isEmpty())
+        fail("the feed has no items");
+    else
+        setItems(items);
 }
 
-void LH_RSSFeed::parseXml()
+void LH_RSSFeed::setItems(const QList<RSSItem> &items)
 {
-    QString currentTag;
+    failed_ = false;
+    items_ = items;
+    if (nowshowing_ < 0 || nowshowing_ >= items_.size())
+        nowshowing_ = 0;
+    switchwait_ = 0;
+    emit changed();
+    emit finished();
+}
+
+// Logs the failure; with no items to show yet, shows it in place of a
+// headline, so that the layout does not stay on "Loading" forever.
+void LH_RSSFeed::fail(const QString &reason)
+{
+    qWarning() << "LH_RSSFeed:" << url_.toString() << reason;
+    if (!items_.isEmpty() && !failed_)
+        return;
     RSSItem item;
-    while (!xml_.atEnd())
-    {
-        xml_.readNext();
-        if (xml_.isStartElement())
-        {
-            if( xml_.name() == "item" ) item.link = xml_.attributes().value("rss:about").toString();
-            if( xml_.name() == "thumbnail" )
-            {
-                item.thumbnail.url = xml_.text().toString();
-                if(xml_.attributes().hasAttribute("url"))
-                    item.thumbnail.url = xml_.attributes().value("url").toString();
-                if(xml_.attributes().hasAttribute("width"))
-                    item.thumbnail.width = xml_.attributes().value("width").toString().toInt();
-                if(xml_.attributes().hasAttribute("height"))
-                    item.thumbnail.height = xml_.attributes().value("height").toString().toInt();
-            }
-            currentTag = xml_.name().toString();
-        }
-        else if (xml_.isEndElement())
-        {
-            if (xml_.name() == "item")
-            {
-                items_ << item;
-                item = empty_rss_item;
-            }
-        }
-        else if (xml_.isCharacters() && !xml_.isWhitespace())
-        {
-            if( currentTag == "title" ) item.title = xml_.text().toString();
-            else if( currentTag == "link" ) item.link = xml_.text().toString();
-            else if( currentTag == "description" ) item.description = xml_.text().toString();
-            else if( currentTag == "author" ) item.author = xml_.text().toString();
-            else if( currentTag == "pubDate" ) item.pubDate = xml_.text().toString();
-        }
-    }
-    if (xml_.error() && xml_.error() != QXmlStreamReader::PrematureEndOfDocumentError)
-    {
-        qWarning() << "XML ERROR:" << xml_.lineNumber() << ": " << xml_.errorString();
-    }
+    item.title = QString("RSS feed unavailable: %1").arg(reason);
+    failed_ = true;
+    items_ = QList<RSSItem>() << item;
+    nowshowing_ = 0;
+    switchwait_ = 0;
+    emit changed();
+    emit finished();
 }
 
 
