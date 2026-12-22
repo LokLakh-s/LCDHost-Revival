@@ -94,6 +94,8 @@ jobs:
           mkdir appimage-test && cd appimage-test
           ../appimage/LCDHost-*-x86_64.AppImage --appimage-extract > /dev/null
           ls squashfs-root/usr/translations/qt_fr.qm
+          # The JPEG images of Now Playing and of the network display.
+          ls squashfs-root/usr/plugins/imageformats/libqjpeg.so
           cd .. && tests/smoke/run.sh appimage-test/squashfs-root/AppRun 20
 
       - uses: actions/upload-artifact@v7
@@ -151,6 +153,7 @@ jobs:
           rem Plugins that use Qt modules LCDHost.exe does not.
           windeployqt --release --no-translations build\LCDHost.app\bin\LH_TS3.dll
           if not exist build\LCDHost.app\bin\Qt6WebSockets.dll exit /b 1
+          if not exist build\LCDHost.app\bin\imageformats\qjpeg.dll exit /b 1
           xcopy /E /I /Y layouts build\LCDHost.app\layouts
           del /Q build\LCDHost.app\bin\*.lib build\LCDHost.app\bin\*.exp
 

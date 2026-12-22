@@ -123,9 +123,10 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
 
 - ⬜ **Hardware validation** with G13, G15, G19, G510 and Z10 owners (see the
   hardware test report issue form).
-- ⬜ **Generic displays**: output drivers for non-Logitech screens, such as
-  small USB or serial displays driven by an ESP32 or a Raspberry Pi, or frame
-  streaming over the network.
+- 🚧 **Generic displays**: output drivers for non-Logitech screens. ✅ A
+  network display: frames on a web page of the local network (and as PNG,
+  JPEG or MJPEG for an ESP32 or a Raspberry Pi), behind an access code;
+  ⬜ the small USB screens sold for PC cases.
 - ⬜ Decide on macOS: the code has macOS support that nobody maintains or
   tests at the moment.
 

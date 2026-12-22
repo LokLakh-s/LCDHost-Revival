@@ -39,6 +39,11 @@ Versions up to 0.0.38 were released by the original author; see the
   **Ask TeamSpeak again** in the plugin settings. A CI test checks it
   against a fake TeamSpeak; it still has to be confirmed with a real
   TeamSpeak 5 or 6.
+- Network Display: a new output driver, a display of the size you choose
+  shown on a web page of your local network (a phone, a tablet, a Raspberry
+  Pi...), or read as PNG, JPEG or MJPEG images by other programs such as an
+  ESP32. Off until turned on in its settings, and protected by an access
+  code.
 
 ### Fixed
 

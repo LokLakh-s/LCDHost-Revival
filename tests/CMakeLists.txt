@@ -33,6 +33,13 @@ target_include_directories(tst_update PRIVATE ${SRC}/applications/LCDHost)
 target_compile_definitions(tst_update PRIVATE VERSION="0.0.0")
 target_link_libraries(tst_update PRIVATE Qt6::Network)
 
+# The web server of the Network Display plugin.
+lh_add_test(tst_netdisplay netdisplay/tst_netdisplay.cpp
+    ${SRC}/plugins/LH_NetworkDisplay/NetworkDisplayServer.cpp
+    ${SRC}/plugins/LH_NetworkDisplay/NetworkDisplayServer.h)
+target_include_directories(tst_netdisplay PRIVATE ${SRC}/plugins/LH_NetworkDisplay)
+target_link_libraries(tst_netdisplay PRIVATE Qt6::Gui Qt6::Network)
+
 # The TeamSpeak 5 and 6 client of the TS3 plugin (Remote Apps), against a
 # fake TeamSpeak.
 find_package(Qt6 REQUIRED COMPONENTS WebSockets)

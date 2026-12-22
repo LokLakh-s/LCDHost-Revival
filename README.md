@@ -33,7 +33,9 @@ date. See the [roadmap](ROADMAP.md).
 - Free output drivers for the Logitech G13, G15, G19, G510 and Z-10 LCDs
   (direct HID/USB, no Logitech software needed), which also report the
   G-keys, M-keys and LCD buttons to layouts and set the keyboard backlight,
-  and a **virtual LCD** for testing without hardware.
+  a **network display** of any size, shown on a web page of your local
+  network (phone, tablet, Raspberry Pi, ESP32...), and a **virtual LCD** for
+  testing without hardware.
 
 ## Getting LCDHost
 
