@@ -8,6 +8,14 @@ Versions up to 0.0.38 were released by the original author; see the
 
 ## [Unreleased]
 
+### Added
+
+- Windows installer (`LCDHost-x.y.z-windows-x64-setup.exe`): it needs no
+  administrator rights, installs LCDHost for your account with a Start menu
+  shortcut and, as an option, a start with Windows (in the notification
+  area), and replaces an earlier version installed with it. Uninstalling
+  keeps your layouts and settings.
+
 ### Fixed
 
 - TeamSpeak: works with TeamSpeak 3.1.3 and later, which only answer
@@ -64,7 +72,10 @@ Versions up to 0.0.38 were released by the original author; see the
   from the IP Helper API (64-bit counters) instead of the Windows XP era
   TDI and NDIS queries; "All available" counts the hardware adapters.
 - LCDHost builds with CMake instead of qmake (see the README). The CI treats
-  compiler warnings as errors, on Linux and Windows.
+  compiler warnings as errors, on Linux and Windows, and checks that every
+  bundled and test layout loads and saves without losing anything.
+- Windows: the C++ runtime is included next to LCDHost, so
+  `vc_redist.x64.exe` no longer has to be run (it is no longer included).
 
 ### Removed
 

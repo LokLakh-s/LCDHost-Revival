@@ -72,7 +72,13 @@ jobs:
       # headless; nothing may be lost or changed.
       - name: Layout round trip test
         timeout-minutes: 10
-        run: tests/layouts/run.sh build/LCDHost.app/bin
+        run: tests/layouts/run.sh build/LCDHost.app/bin 4 layout-test
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: layout-round-trip
+          path: layout-test
 
       # The version of the AppImage: the version of CMakeLists.txt, plus the
       # commit outside tags.
@@ -143,6 +149,18 @@ jobs:
           xcopy /E /I /Y layouts build\LCDHost.app\layouts
           del /Q build\LCDHost.app\bin\*.lib build\LCDHost.app\bin\*.exp
 
+      # The C++ runtime goes next to the executables (app-local deployment):
+      # neither the archive nor the per-user installer then needs vc_redist,
+      # which requires administrator rights.
+      - name: Bundle the C++ runtime
+        shell: pwsh
+        run: |
+          $crt = Get-ChildItem "$env:VCToolsRedistDir\x64" -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
+          if (-not $crt) { throw "no C++ runtime in $env:VCToolsRedistDir" }
+          Copy-Item "$($crt.FullName)\*.dll" build\LCDHost.app\bin\
+          Remove-Item build\LCDHost.app\bin\vc_redist.x64.exe -ErrorAction SilentlyContinue
+          Get-ChildItem build\LCDHost.app\bin\*140*.dll | ForEach-Object Name
+
       # Starts the bundled build headless and checks it is still running after
       # 20 s (plugin loading is covered by the Linux smoke test).
       - name: Smoke test
@@ -161,10 +179,39 @@ jobs:
         shell: pwsh
         run: tests/driver-setup/run.ps1 build\LCDHost.app\bin\LCDHostDriverSetup.exe
 
+      # The per-user installer (packaging/windows/installer.nsi), with NSIS
+      # from the runner image. Its version is the version of CMakeLists.txt,
+      # plus the commit outside tags.
+      - name: Build installer
+        shell: bash
+        run: |
+          makensis=$(command -v makensis || echo "/c/Program Files (x86)/NSIS/makensis.exe")
+          if [ ! -x "$makensis" ]; then
+              choco install nsis -y --no-progress
+              makensis="/c/Program Files (x86)/NSIS/makensis.exe"
+          fi
+          version=$(packaging/version.sh)
+          file_version=$version.0
+          [ "$GITHUB_REF_TYPE" = tag ] || version="$version-${GITHUB_SHA::7}"
+          mkdir installer
+          "$makensis" -V2 -INPUTCHARSET UTF8 -DVERSION="$version" -DFILE_VERSION="$file_version" \
+              -DAPP_DIR="$(cygpath -w build/LCDHost.app)" \
+              -DOUT_FILE="$(cygpath -w "installer/LCDHost-$version-windows-x64-setup.exe")" \
+              packaging/windows/installer.nsi
+
+      - name: Installer test
+        shell: pwsh
+        run: tests/installer/run.ps1 (Get-Item installer\LCDHost-*-setup.exe).FullName
+
       - uses: actions/upload-artifact@v7
         with:
           name: LCDHost-windows-x64
           path: build/LCDHost.app
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LCDHost-windows-x64-setup
+          path: installer/LCDHost-*-setup.exe
 
   # A pushed "v*" tag publishes a GitHub release with both builds. The tag
   # must match the version of CMakeLists.txt and have a section in
@@ -193,4 +240,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "LCDHost ${GITHUB_REF_NAME#v}" --notes-file release/notes.md \
             release/LCDHost-*.zip release/LCDHost-*.tar.gz release/LCDHost-*.AppImage \
+            release/LCDHost-*-setup.exe \
             release/SHA256SUMS

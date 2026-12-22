@@ -132,7 +132,8 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
 
 - ✅ Releases built and published by the CI from a version tag, with the
   changelog as release notes and SHA-256 checksums.
-- ⬜ A Windows installer.
+- ✅ A Windows installer: per user, without administrator rights (NSIS),
+  tested by the CI (install, upgrade, uninstall).
 - ⬜ An optional, safe update notifier: check GitHub releases over HTTPS and
   tell the user, never download or run code automatically.
 - ⬜ Automated tests for layout loading and saving, setup items and plugin

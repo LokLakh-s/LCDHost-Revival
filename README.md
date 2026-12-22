@@ -36,13 +36,15 @@ date. See the [roadmap](ROADMAP.md).
 
 ## Getting LCDHost
 
-Download the latest version for Windows x64 (Windows 10 or later) or Linux
-x64 (an AppImage, or an archive that uses the Qt of your system) from the
+Download the latest version for Windows x64 (Windows 10 or later: an
+installer that needs no administrator rights, or an archive) or Linux x64 (an
+AppImage, or an archive that uses the Qt of your system) from the
 [releases page](https://github.com/LokLakh-s/LCDHost-Revival/releases); the
 release notes explain what each file needs. Builds of every `master`
 commit are also available from the
 [build runs](https://github.com/LokLakh-s/LCDHost-Revival/actions/workflows/build.yml)
-(`LCDHost-windows-x64` and `LCDHost-linux-x64`, GitHub sign-in required).
+(`LCDHost-windows-x64-setup`, `LCDHost-windows-x64` and `LCDHost-linux-x64`,
+GitHub sign-in required).
 
 On first start:
 

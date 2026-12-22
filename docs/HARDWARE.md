@@ -104,7 +104,9 @@ and `LCDHostDriverSetup uninstall` do the same as the buttons.
 **To undo it:** click **Remove driver**. It removes the driver package and
 the certificate, and Windows gives the display interface its next best driver:
 Logitech's if LGS is installed, none otherwise. It also removes the WinUSB
-packages that Zadig installed for this interface.
+packages that Zadig installed for this interface. Uninstalling LCDHost
+leaves the driver in place: click **Remove driver** before, if you go back
+to the Logitech software.
 
 **With Zadig** (builds without `LCDHostDriverSetup.exe`):
 
