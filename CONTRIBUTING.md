@@ -56,7 +56,7 @@ changes.
 2. Keep each pull request focused on one topic. Separate refactoring from
    behaviour changes.
 3. Make sure the project builds and the smoke test passes. The CI builds on
-   Linux and Windows for every pull request.
+   Linux, Windows and macOS for every pull request.
 4. Update the documentation and add an entry to the `Unreleased` section of
    [CHANGELOG.md](CHANGELOG.md) for user-visible changes.
 5. Open the pull request and fill in the template.

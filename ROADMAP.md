@@ -10,8 +10,8 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
 ## Phase 0: Revival (done)
 
 - ✅ Build again on Windows (current MSVC and Windows SDK) and Linux with Qt 5.15.
-- ✅ Continuous integration on Linux and Windows, with a headless smoke test
-  and downloadable builds.
+- ✅ Continuous integration on Linux and Windows (and macOS since 0.5.0), with
+  a headless smoke test and downloadable builds.
 - ✅ Fix startup crash and crashes when the selection is cleared.
 - ✅ Fix plugin loading on Linux and install the bundled layouts on first run.
 - ✅ Remove the insecure online update mechanism (unsigned downloads over HTTP).
@@ -131,8 +131,11 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
   CI against a fake screen; ⬜ confirm them with an owner; ⬜ the other
   protocols of these screens (Turing 2.1", 5" and 8.8", XuanFang, Kipye,
   WeAct), if owners ask for them.
-- ⬜ Decide on macOS: the code has macOS support that nobody maintains or
-  tests at the moment.
+- 🚧 **macOS**: ✅ an application for Apple silicon and Intel, built by the
+  CI and started there on an Intel Mac, not signed with an Apple developer
+  account; ⬜ confirm it on Apple silicon, and with a Logitech device; ⬜ Now Playing, which finds no
+  player there (macOS has no public interface to read what other
+  applications play).
 
 ## Phase 5: Releases and quality
 

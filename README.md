@@ -18,9 +18,10 @@ The application itself is still called LCDHost.
 The goal is to keep existing layouts working while bringing the code up to
 date. See the [roadmap](ROADMAP.md).
 
-> **Status:** early revival. The application builds and runs on Windows and
-> Linux with Qt 6. Real hardware has not been re-tested yet: reports from
-> G15/G19 owners are very welcome.
+> **Status:** early revival. The application builds and runs on Windows,
+> Linux and macOS with Qt 6. Real hardware has not been re-tested yet, and the
+> macOS version has only run on the build machines: reports from G15/G19
+> owners and Mac users are very welcome.
 
 ## Features
 
@@ -28,7 +29,8 @@ date. See the [roadmap](ROADMAP.md).
 - Plugins for text, dials, bars, graphs, images, decorations, cursors and
   menus, logic, weather (from [Open-Meteo](https://open-meteo.com/)), system monitoring (AIDA64, MSI Afterburner, CoreTemp, GPU-Z,
   HWiNFO, SpeedFan), now playing (any MPRIS player on Linux; iTunes, Winamp,
-  foobar2000, VLC, Spotify and the Windows media overlay on Windows),
+  foobar2000, VLC, Spotify and the Windows media overlay on Windows; not yet
+  on macOS),
   TeamSpeak (3, 5 and 6), web pages and RSS feeds.
 - Free output drivers for the Logitech G13, G15, G19, G510 and Z-10 LCDs
   (direct HID/USB, no Logitech software needed), which also report the
@@ -41,14 +43,21 @@ date. See the [roadmap](ROADMAP.md).
 ## Getting LCDHost
 
 Download the latest version for Windows x64 (Windows 10 or later: an
-installer that needs no administrator rights, or an archive) or Linux x64 (an
-AppImage, or an archive that uses the Qt of your system) from the
+installer that needs no administrator rights, or an archive), Linux x64 (an
+AppImage, or an archive that uses the Qt of your system) or macOS 13 or later
+(Apple silicon and Intel, from version 0.5.0) from the
 [releases page](https://github.com/LokLakh-s/LCDHost-Revival/releases); the
 release notes explain what each file needs. Builds of every `master`
 commit are also available from the
 [build runs](https://github.com/LokLakh-s/LCDHost-Revival/actions/workflows/build.yml)
-(`LCDHost-windows-x64-setup`, `LCDHost-windows-x64` and `LCDHost-linux-x64`,
-GitHub sign-in required).
+(`LCDHost-windows-x64-setup`, `LCDHost-windows-x64`, `LCDHost-linux-x64` and
+`LCDHost-macos`, GitHub sign-in required).
+
+**On macOS**, unzip the archive and move `LCDHost.app` to your Applications
+folder. The application is not signed with an Apple developer account, so
+macOS blocks its first opening: open it once, close the warning, then click
+**Open Anyway** in **System Settings > Privacy & Security** (on macOS 13 and
+14, you can also Control-click the application and choose **Open**).
 
 On first start:
 
@@ -123,11 +132,31 @@ Software, needs the proprietary Logitech LCD SDK, which this repository does
 not include. To build it, set `LGLCD_SDK_DIR` to a folder that holds `lglcd.h`
 and the x64 `lglcd.lib` of your copy of the SDK; otherwise it is skipped.
 
+### macOS
+
+With Qt 6 for macOS (`clang_64`, with the `qtserialport` and `qtwebsockets`
+modules too), the Xcode command line tools, CMake, Ninja and `pkg-config`
+(`brew install cmake ninja pkgconf`). First build libusb and hidapi, at pinned
+versions checked by SHA-256, for the oldest macOS to support (13.0 with Qt
+6.11), then LCDHost and its application:
+
+```sh
+packaging/macos/build-deps.sh ~/lcdhost-deps 13.0
+export PKG_CONFIG_PATH=~/lcdhost-deps/lib/pkgconfig
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=13.0
+cmake --build build
+packaging/macos/build-app.sh build/LCDHost.app <version> <output dir> ~/lcdhost-deps 13.0
+```
+
+The last command makes `LCDHost.app`, with Qt inside, and its zip archive.
+
 ### Tests
 
 `tests/smoke/run.sh` starts LCDHost headless with the default layout and
 checks that it does not crash and that the core plugins and the Logitech
-drivers load. `tests/hid/run-fake-devices.sh` runs it with simulated Logitech
+drivers load; `tests/smoke/run-macos.sh` does the same with the macOS
+application, but replaces your LCDHost settings and data, so it only runs on
+the CI. `tests/hid/run-fake-devices.sh` runs it with simulated Logitech
 HID devices (a fake hidapi) and checks what the drivers do with them. The
 unit tests (HID report parsing, RSS parser, HWiNFO reader, DataViewer
 addresses, WebKitServer rendering) are built with `-DLH_BUILD_TESTS=ON` and

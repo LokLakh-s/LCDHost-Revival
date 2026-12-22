@@ -15,6 +15,12 @@ Versions up to 0.0.38 were released by the original author; see the
   shortcut and, as an option, a start with Windows (in the notification
   area), and replaces an earlier version installed with it. Uninstalling
   keeps your layouts and settings.
+- macOS version (`LCDHost-x.y.z-macos.zip`): `LCDHost.app` for macOS 13 or
+  later, on Apple silicon and Intel, with Qt, libusb and hidapi inside. It is
+  not signed with an Apple developer account, so macOS asks to confirm its
+  first opening (see the [README](README.md#getting-lcdhost)). Now Playing
+  finds no player on macOS yet. The CI builds it and starts it on an Intel
+  Mac; it has not been tried on Apple silicon or with a Logitech device yet.
 - New versions: once a day, LCDHost can ask GitHub for its latest release
   over HTTPS and say in the System tab, and once in a notification, that a
   newer version is out, with a link to its page. It never downloads or runs

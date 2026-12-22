@@ -39,7 +39,7 @@ current (inherited) design; planned changes are listed in the
 | `plugins/` | One directory per plugin; `LgCommon/` holds code shared by the Logitech drivers. |
 | `CMakeLists.txt`, `cmake/` | The CMake build: shared settings and the `lh_add_plugin()` helper (`cmake/LCDHost.cmake`); each directory has its own `CMakeLists.txt`. |
 | `layouts/` | Default layouts installed on first run. |
-| `packaging/` | Linux udev rules, desktop file and AppImage script (`linux/build-appimage.sh`), the Windows dependency script (`windows/fetch-deps.ps1`) and the release packaging used by the CI. |
+| `packaging/` | Linux udev rules, desktop file and AppImage script (`linux/build-appimage.sh`), the Windows dependency script (`windows/fetch-deps.ps1`), the macOS dependency and application scripts (`macos/`) and the release packaging used by the CI. |
 | `tests/` | Smoke test, HID unit tests and simulated Logitech devices (`hid/`), driver installer test and test layouts for individual plugins. |
 
 ## The plugin API

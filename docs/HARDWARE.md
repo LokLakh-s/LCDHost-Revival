@@ -80,6 +80,18 @@ example `sudo usermod -aG dialout $USER`, then log in again. If ModemManager
 probes the port when the screen is plugged in, the screen can take a few
 seconds to respond.
 
+## macOS
+
+LCDHost needs no driver and no Logitech software here: it reads the HID
+devices (160×43 LCDs, keys, backlight) through hidapi, sharing them with
+macOS, and the display interface of the G19 through libusb. **Nobody has tried
+it on a Mac with one of these devices yet**, so please tell us what works.
+
+Quit the Logitech software first if it is installed, since it draws on the LCD
+too. If macOS asks to allow LCDHost to monitor the keyboard (*Input
+Monitoring*, in **System Settings > Privacy & Security**), accept it, then
+start LCDHost again: macOS protects the devices that can also type.
+
 ## Windows
 
 ### 160×43 devices (G15, G13, G510, Z-10)

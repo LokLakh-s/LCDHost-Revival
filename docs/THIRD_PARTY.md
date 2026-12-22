@@ -12,9 +12,13 @@ below lists what is bundled, where, and under which terms.
 ## External libraries
 
 These libraries are not in the repository: the build finds them on the system
-(Linux, macOS) or downloads them at pinned versions, checked by SHA-256, with
+(Linux) or downloads them at pinned versions, checked by SHA-256, with
 [`packaging/windows/fetch-deps.ps1`](../packaging/windows/fetch-deps.ps1)
-(Windows). The Windows release ships them as listed.
+(Windows) or [`packaging/macos/build-deps.sh`](../packaging/macos/build-deps.sh)
+(macOS). The Windows release ships them as listed. The macOS release ships
+libusb 1.0.30 and hidapi 0.15.0, built from their sources, as
+`libusb-1.0.0.dylib` and `libhidapi.0.dylib` in `LCDHost.app`; it uses neither
+libwdi nor TagLib.
 
 | Component | Version on Windows | License | Used by | Shipped on Windows as |
 |---|---|---|---|---|
