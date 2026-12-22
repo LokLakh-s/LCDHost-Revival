@@ -81,8 +81,6 @@
 #include "AppWelcomeDialog.h"
 #include "PluginInfo.h"
 #include "AppRawInputDialog.h"
-#include "AppGLContext.h"
-#include "AppGLWidget.h"
 #include "AppPluginItemDelegate.h"
 #include "EventAppStartup.h"
 
@@ -114,9 +112,6 @@ MainWindow::MainWindow(QWidget * parent, Qt::WindowFlags flags)
   , plugins_(0)
   , state_(kStateInit)
   , app_library_waited_(0)
-  #ifdef QT_OPENGL_LIB
-  , glwidget_(0)
-  #endif
   #if LH_USE_HID
   , hid_thread_(0)
   , hid_thread_waited_(0)
@@ -364,9 +359,6 @@ void MainWindow::init()
   // connect(qApp, SIGNAL(aboutToQuit()), this, SLOT(term()));
 
   // installPath = settings.value( "installPath", QCoreApplication::applicationDirPath() ).toString();
-#ifdef QT_OPENGL_LIB
-  ui->renderMethod->addItem("OpenGL");
-#endif
 
   QString version_string = QString("LCDHost version %1 (Qt %2, %3 bits)").arg(VERSION).arg(QT_VERSION_STR).arg(QSysInfo::WordSize);
   ui->myVersion->setText(version_string);
@@ -391,10 +383,6 @@ void MainWindow::init()
   AppOSXInstall();
 #endif
 
-#ifdef QT_OPENGL_LIB
-  if( QGLFormat::hasOpenGL() && QGLPixelBuffer::hasOpenGLPbuffers() ) qDebug() << "OpenGL pbuffers are available";
-  if( QGLFramebufferObject::hasOpenGLFramebufferObjects() ) qDebug() << "OpenGL frame buffer objects are available";
-#endif
 
   // networkaccessmanager_ = new QNetworkAccessManager(this);
   // connect( networkaccessmanager_, SIGNAL(finished(QNetworkReply*)), this, SLOT(logNetworkReply(QNetworkReply*)) );
@@ -2107,18 +2095,6 @@ void MainWindow::setNextTimer()
           AppDevice::current().render(pixmap.toImage());
         }
           break;
-#ifdef QT_OPENGL_LIB
-        case 2:
-        {
-          glWidget()->makeCurrent();
-          QGLFramebufferObject fbo( AppDevice::current().size() );
-          QPainter painter( &fbo );
-          scene()->render( &painter );
-          app_state_->dev_fps_add();
-          AppDevice::current().render( fbo.toImage() );
-        }
-          break;
-#endif
       }
       sceneChanged_ = 0;
     }
@@ -2696,35 +2672,17 @@ void MainWindow::on_actionReload_triggered()
 
 void MainWindow::on_renderMethod_currentIndexChanged(int index)
 {
-  if( index >= 0 && index <= 2 && index != rendermethod_ )
+  if( index >= 0 && index <= 1 && index != rendermethod_ )
   {
     rendermethod_ = index;
     switch( rendermethod_ )
     {
       case 0:
-#ifdef QT_OPENGL_LIB
-        glwidget_ = 0;
-#endif
         ui->layoutView->setViewport(0);
         break;
       case 1:
-#ifdef QT_OPENGL_LIB
-        glwidget_ = 0;
-#endif
         ui->layoutView->setViewport(0);
         break;
-#ifdef QT_OPENGL_LIB
-      case 2:
-        if( QGLFormat::hasOpenGL() )
-        {
-          AppGLWidget *w = new AppGLWidget(new AppGLContext(QGLFormat(QGL::AlphaChannel)));
-          ui->layoutView->setViewport(w);
-          glwidget_ = w;
-        }
-        else
-          ui->renderMethod->setCurrentIndex(0);
-        break;
-#endif
     }
   }
 }

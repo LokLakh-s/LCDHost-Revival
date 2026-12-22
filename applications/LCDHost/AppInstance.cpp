@@ -139,15 +139,6 @@ void AppInstance::term()
         loading_ = NULL;
     }
 
-#ifdef QT_OPENGL_LIB
-    if( hastexture_ && mainWindow && mainWindow->glWidget() )
-    {
-        mainWindow->glWidget()->deleteTexture( texture_ );
-        texture_ = 0;
-        hastexture_ = false;
-    }
-#endif
-
     foreach( AppInstance *kid, childItemsByZ() )
         kid->term();
 
@@ -165,10 +156,6 @@ QString AppInstance::path() const
 void AppInstance::clear()
 {
     dragmode_ = 0;
-#ifdef QT_OPENGL_LIB
-    hastexture_ = false;
-    texture_ = 0;
-#endif
     setAcceptHoverEvents( true );
     setFlag( QGraphicsItem::ItemIsSelectable, true );
     setFlag( QGraphicsItem::ItemIsMovable, true );
@@ -339,16 +326,6 @@ void AppInstance::paint( QPainter * painter, const QStyleOptionGraphicsItem * op
             break;
         case 1:
             painter->drawPixmap( offset(), pixmap(), QRectF(offset(),size()) );
-            break;
-#ifdef QT_OPENGL_LIB
-        case 2:
-            if( hastexture_ )
-                mainWindow->glWidget()->drawTexture( offset(), texture_ );
-            else
-            {
-                painter->drawImage( offset(), image(), QRectF(offset(),size()) );
-            }
-#endif
             break;
         }
     }
@@ -1694,23 +1671,6 @@ void AppInstance::eventRendered(QImage image, QSizeF pluginsize)
             break;
         case 1:
             pixmap_ = QPixmap::fromImage( image );
-            break;
-#ifdef QT_OPENGL_LIB
-        case 2:
-            if( !pixmap_.isNull() ) pixmap_ = QPixmap();
-            if( mainWindow->glWidget() )
-            {
-                mainWindow->glWidget()->makeCurrent();
-                if( hastexture_ ) mainWindow->glWidget()->deleteTexture( texture_ );
-                texture_ = mainWindow->glWidget()->bindTexture(
-                        image,
-                        GL_TEXTURE_2D,
-                        GL_RGBA,
-                        QGLContext::InvertedYBindOption |
-                        QGLContext::LinearFilteringBindOption );
-                hastexture_ = true;
-            }
-#endif
             break;
         }
     }

@@ -1,6 +1,5 @@
 TEMPLATE = app
 QT += core network gui widgets
-QT -= opengl
 TARGET = LCDHost
 
 VERSION=$$quote($${LH_VERSION})
@@ -69,8 +68,6 @@ SOURCES += \
     AppSetupDoubleSpinBox.cpp \
     AppSetupItemHelp.cpp \
     AppOSXInstall.cpp \
-    AppGLContext.cpp \
-    AppGLWidget.cpp \
     AppSetupListBox.cpp \
     AppSetupButton.cpp \
     AppPluginItemDelegate.cpp \
@@ -165,8 +162,6 @@ HEADERS += \
     AppSetupProgressBar.h \
     AppSetupDoubleSpinBox.h \
     AppSetupItemHelp.h \
-    AppGLContext.h \
-    AppGLWidget.h \
     AppSetupListBox.h \
     AppSetupButton.h \
     EventRefreshPlugins.h \

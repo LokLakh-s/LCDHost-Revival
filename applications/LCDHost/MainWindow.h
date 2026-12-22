@@ -29,9 +29,6 @@
 #include "AppGraphicsScene.h"
 #include "EventRawInput.h"
 
-#ifdef QT_OPENGL_LIB
-#include "AppGLWidget.h"
-#endif
 
 #if LH_USE_HID
 #include "LH_HidThread.h"
@@ -111,9 +108,6 @@ class MainWindow : public QMainWindow
     } state_;
     int app_library_waited_;
 
-#ifdef QT_OPENGL_LIB
-    AppGLWidget *glwidget_;
-#endif
 
 #if LH_USE_HID
     LH_HidThread *hid_thread_;
@@ -137,9 +131,6 @@ public:
     unsigned pps; // paints per second, incremented by AppGraphicsPixmapItem::paint()
 
     int renderMethod() const { return rendermethod_; }
-#ifdef QT_OPENGL_LIB
-    AppGLWidget *glWidget() { return glwidget_; }
-#endif
 
     QString layoutPath;
     QString layoutName;

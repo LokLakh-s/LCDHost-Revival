@@ -64,6 +64,11 @@ Versions up to 0.0.38 were released by the original author; see the
   from the IP Helper API (64-bit counters) instead of the Windows XP era
   TDI and NDIS queries; "All available" counts the hardware adapters.
 
+### Removed
+
+- The OpenGL rendering path, written for Qt classes that Qt 6 no longer has
+  and disabled at build time since the original project.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added
