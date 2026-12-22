@@ -26,6 +26,13 @@ lh_add_test(tst_rss rss/tst_rss.cpp
     ${SRC}/plugins/LH_WebKit/WebKit_Plugin/LH_RSSParser.h)
 target_include_directories(tst_rss PRIVATE ${SRC}/plugins/LH_WebKit/WebKit_Plugin)
 
+# The reading of the GitHub reply of the update check.
+lh_add_test(tst_update update/tst_update.cpp
+    ${SRC}/applications/LCDHost/AppUpdateCheck.cpp ${SRC}/applications/LCDHost/AppUpdateCheck.h)
+target_include_directories(tst_update PRIVATE ${SRC}/applications/LCDHost)
+target_compile_definitions(tst_update PRIVATE VERSION="0.0.0")
+target_link_libraries(tst_update PRIVATE Qt6::Network)
+
 # Starts the built WebKitServer headless and checks the pages it draws.
 lh_add_test(tst_webkitserver webkit/tst_webkitserver.cpp
     ${SRC}/plugins/LH_WebKit/WebKitCommand.cpp ${SRC}/plugins/LH_WebKit/WebKitCommand.h)

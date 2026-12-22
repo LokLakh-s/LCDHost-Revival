@@ -15,6 +15,11 @@ Versions up to 0.0.38 were released by the original author; see the
   shortcut and, as an option, a start with Windows (in the notification
   area), and replaces an earlier version installed with it. Uninstalling
   keeps your layouts and settings.
+- New versions: once a day, LCDHost can ask GitHub for its latest release
+  over HTTPS and say in the System tab, and once in a notification, that a
+  newer version is out, with a link to its page. It never downloads or runs
+  anything. The welcome window offers it on first start (ticked), and the
+  System tab turns it on or off.
 
 ### Fixed
 

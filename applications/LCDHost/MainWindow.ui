@@ -134,6 +134,33 @@ p, li { white-space: pre-wrap; }
                </item>
               </layout>
              </item>
+             <item row="4" column="0">
+              <widget class="QLabel" name="updatesLabel">
+               <property name="text">
+                <string>Updates</string>
+               </property>
+              </widget>
+             </item>
+             <item row="4" column="1">
+              <widget class="QCheckBox" name="checkUpdates">
+               <property name="toolTip">
+                <string>Once a day, LCDHost asks GitHub for its latest release over HTTPS (GitHub then sees the address of this computer). It never downloads or runs anything.</string>
+               </property>
+               <property name="text">
+                <string>Check GitHub once a day for a new version</string>
+               </property>
+              </widget>
+             </item>
+             <item row="5" column="1">
+              <widget class="QLabel" name="updateStatus">
+               <property name="textFormat">
+                <enum>Qt::RichText</enum>
+               </property>
+               <property name="openExternalLinks">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
             </layout>
            </widget>
           </item>

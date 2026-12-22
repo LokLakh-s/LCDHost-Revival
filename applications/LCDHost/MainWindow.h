@@ -53,6 +53,7 @@ class AppInstance;
 class AppInstanceTree;
 class QStandardItemModel;
 class AppRawInput;
+class AppUpdateCheck;
 
 namespace Ui
 {
@@ -126,6 +127,11 @@ class MainWindow : public QMainWindow
 
     void run();
     void setNextTimer();
+
+    // New versions, see AppUpdateCheck.
+    AppUpdateCheck *updateCheck_;
+    QTimer *updateTimer_;
+    QString updatePage_;
 
     // Test hook, see testSaveLayout().
     QString testSaveLayoutTo_;
@@ -219,6 +225,10 @@ signals:
     void onceASecond();
 
 private slots:
+    void startUpdateChecks();
+    void updateAvailable(const QString &version, const QString &page);
+    void openUpdatePage();
+    void on_checkUpdates_toggled(bool on);
     void on_actionClean_layout_triggered();
     void on_renderMethod_currentIndexChanged(int index);
     void on_actionReload_triggered();

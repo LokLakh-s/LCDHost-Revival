@@ -25,6 +25,7 @@
 
 #include "LCDHost.h"
 #include "AppWelcomeDialog.h"
+#include "AppUpdateCheck.h"
 #include "ui_AppWelcomeDialog.h"
 
 AppWelcomeDialog::AppWelcomeDialog(QWidget *parent) :
@@ -58,6 +59,7 @@ AppWelcomeDialog::AppWelcomeDialog(QWidget *parent) :
     ui->welcomeText->setOpenExternalLinks(true);
 
     ui->dontShowAgainCheckBox->setChecked( settings.value("dontShowWelcome",false).toBool() );
+    ui->checkUpdatesCheckBox->setChecked( AppUpdateCheck::enabled() );
     adjustSize();
     move( QGuiApplication::primaryScreen()->availableGeometry().center() -
           rect().center() );
@@ -85,6 +87,11 @@ void AppWelcomeDialog::changeEvent(QEvent *e)
 void AppWelcomeDialog::on_okButton_clicked()
 {
     close();
+}
+
+void AppWelcomeDialog::on_checkUpdatesCheckBox_toggled(bool on)
+{
+    AppUpdateCheck::setEnabled(on);
 }
 
 void AppWelcomeDialog::on_dontShowAgainCheckBox_stateChanged(int state)

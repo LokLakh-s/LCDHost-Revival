@@ -36,6 +36,7 @@
 #include <QStandardItemModel>
 #include <QStandardItem>
 #include <QUrl>
+#include <QDesktopServices>
 #include <QWindowStateChangeEvent>
 #include <QSysInfo>
 #include <QImageReader>
@@ -82,6 +83,7 @@
 #include "AppWelcomeDialog.h"
 #include "PluginInfo.h"
 #include "AppRawInputDialog.h"
+#include "AppUpdateCheck.h"
 #include "AppPluginItemDelegate.h"
 #include "EventAppStartup.h"
 
@@ -128,6 +130,12 @@ MainWindow::MainWindow(QWidget * parent, Qt::WindowFlags flags)
   ui->setupUi(this);
   testSaveLayoutTo_ = qEnvironmentVariable("LCDHOST_TEST_SAVE_LAYOUT");
   instTree_ = new AppInstanceTree(this);
+  updateCheck_ = new AppUpdateCheck(this);
+  updateTimer_ = new QTimer(this);
+  updateTimer_->setInterval(3600 * 1000);
+  connect(updateTimer_, &QTimer::timeout, updateCheck_, &AppUpdateCheck::checkIfDue);
+  connect(updateCheck_, &AppUpdateCheck::updateAvailable, this, &MainWindow::updateAvailable);
+  ui->checkUpdates->setChecked(AppUpdateCheck::enabled());
   classTree_ = new AppClassTree(this);
   scene_ = new AppGraphicsScene(this);
   connect(ui->layoutView, SIGNAL(zoom(int)),
@@ -180,6 +188,7 @@ bool MainWindow::systrayStartup()
     connect( systray_, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),
              this, SLOT(systrayActivated(QSystemTrayIcon::ActivationReason)) );
     systray_->show();
+    connect(systray_, &QSystemTrayIcon::messageClicked, this, &MainWindow::openUpdatePage);
   }
 
   if (!hasSystray()) {
@@ -1785,7 +1794,9 @@ void MainWindow::run() {
         settings.endGroup();
       }
       if(!dontShowWelcome_)
-        new AppWelcomeDialog(this);
+        connect(new AppWelcomeDialog(this), &QObject::destroyed, this, &MainWindow::startUpdateChecks);
+      else
+        startUpdateChecks();
       state_ = kStateRun;
       break;
     case kStateRun:
@@ -1969,6 +1980,45 @@ static bool checkTime( int rate, QDateTime& now, QDateTime& next )
 // Test hook of tests/layouts/run.sh. With LCDHOST_TEST_SAVE_LAYOUT set to a
 // file, LCDHost saves the loaded layout there and quits, once every instance
 // of an available class has its plugin object and the plugins had 2 s to
+void MainWindow::startUpdateChecks()
+{
+  ui->checkUpdates->setChecked(AppUpdateCheck::enabled());
+  updateCheck_->checkIfDue();
+  updateTimer_->start();
+}
+
+void MainWindow::on_checkUpdates_toggled(bool on)
+{
+  AppUpdateCheck::setEnabled(on);
+  if (on) {
+    if (updateTimer_->isActive())
+      updateCheck_->checkIfDue();
+  } else {
+    ui->updateStatus->clear();
+  }
+}
+
+// Shown in the System tab and, once per version, in a notification.
+void MainWindow::updateAvailable(const QString &version, const QString &page)
+{
+  updatePage_ = page;
+  ui->updateStatus->setText(tr("<a href=\"%1\">LCDHost %2 is available</a>")
+                            .arg(page.toHtmlEscaped(), version.toHtmlEscaped()));
+  QSettings settings;
+  if (settings.value("updates/notified").toString() == version)
+    return;
+  settings.setValue("updates/notified", version);
+  if (hasSystray())
+    systray_->showMessage(tr("LCDHost %1 is available").arg(version),
+                          tr("Click here to open its download page."));
+}
+
+void MainWindow::openUpdatePage()
+{
+  if (!updatePage_.isEmpty())
+    QDesktopServices::openUrl(QUrl(updatePage_));
+}
+
 // send their setup items (or after 30 s, listing the instances still
 // waiting). <file>.items describes, for tests/layouts/compare.py, each
 // instance (by its id in the layout): whether its class is available and it

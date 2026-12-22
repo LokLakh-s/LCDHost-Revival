@@ -19,7 +19,7 @@
   <property name="windowTitle">
    <string>Dialog</string>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout" stretch="1,0">
+  <layout class="QVBoxLayout" name="verticalLayout" stretch="1,0,0,0">
    <item>
     <layout class="QVBoxLayout" name="verticalLayout_3" stretch="1,0">
      <item>
@@ -63,6 +63,23 @@ p, li { white-space: pre-wrap; }
       </widget>
      </item>
     </layout>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="checkUpdatesCheckBox">
+     <property name="text">
+      <string>Check GitHub once a day for a new version</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="checkUpdatesInfo">
+     <property name="text">
+      <string>LCDHost then asks GitHub for its latest release over HTTPS, so GitHub sees the address of this computer. Nothing is downloaded or run. You can change this in the System tab.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout" stretch="1,0">

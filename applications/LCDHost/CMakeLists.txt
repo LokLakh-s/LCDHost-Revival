@@ -9,7 +9,7 @@ add_executable(LCDHost WIN32
     RawInputEngine.cpp RawInputDevice.cpp AppListView.cpp
     AppRawInputDialog.cpp AppLibraryThread.cpp AppLibrary.cpp CPUEngine.cpp
     MemoryEngine.cpp NetworkEngine.cpp RemoteWindow.cpp AppAboutDialog.cpp
-    LibLibrary.cpp AppWelcomeDialog.cpp AppDevice.cpp LibDevice.cpp
+    LibLibrary.cpp AppWelcomeDialog.cpp AppUpdateCheck.cpp AppDevice.cpp LibDevice.cpp
     AppObject.cpp LibObject.cpp AppSetupFontInfo.cpp AppSetupColorInfo.cpp
     AppSetupFilename.cpp AppSetupInputState.cpp AppSetupInputValue.cpp
     AppScriptEditor.cpp AppId.cpp AppState.cpp AppDebugDialog.cpp
@@ -20,7 +20,7 @@ add_executable(LCDHost WIN32
     AppSourceDialog.cpp LibSetupItem.cpp AppSourceLinkButton.cpp
     AppTreeWidget.cpp LibDevicePointer.cpp AppSetupItemSubscription.cpp
     AppSetupLink.cpp AppClass.h AppGraphicsScene.h AppGraphicsView.h
-    AppInstance.h AppInstanceTree.h AppTreeView.h AppSpinBox.h
+    AppInstance.h AppInstanceTree.h AppTreeView.h AppSpinBox.h AppUpdateCheck.h
     EventCreateInstance.h EventDestroyInstance.h LibClass.h LibInstance.h
     MainWindow.h EventRequestRender.h AppInstancePreview.h AppSetupItem.h
     wow64.h LCDHost.h AppClassTree.h AppRawInput.h RawInputEngine.h

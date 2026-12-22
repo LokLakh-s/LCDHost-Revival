@@ -42,6 +42,7 @@ private:
 
 private slots:
     void on_dontShowAgainCheckBox_stateChanged(int );
+    void on_checkUpdatesCheckBox_toggled(bool on);
     void on_okButton_clicked();
 };
 

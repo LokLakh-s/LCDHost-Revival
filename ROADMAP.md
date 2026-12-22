@@ -134,8 +134,9 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
   changelog as release notes and SHA-256 checksums.
 - ✅ A Windows installer: per user, without administrator rights (NSIS),
   tested by the CI (install, upgrade, uninstall).
-- ⬜ An optional, safe update notifier: check GitHub releases over HTTPS and
-  tell the user, never download or run code automatically.
+- ✅ An optional, safe update notifier: check GitHub releases over HTTPS and
+  tell the user, never download or run code automatically (offered in the
+  welcome window, setting in the System tab).
 - ⬜ Automated tests for layout loading and saving, setup items and plugin
   loading.
 - ✅ Ask for confirmation before a layout launches a program (Cursor plugin

@@ -54,6 +54,9 @@ On first start:
    the *Virtual* devices provided by the VirtualLCD plugin.
 3. The bundled layouts are copied to `Documents/LCDHost/layouts/` the first
    time LCDHost starts.
+4. The welcome window offers to check GitHub once a day for a new version
+   (GitHub then sees the address of your computer; nothing is downloaded).
+   The **System** tab turns it on or off.
 
 ## Building from source
 
