@@ -68,6 +68,12 @@ jobs:
         timeout-minutes: 5
         run: tests/ts3/run.sh build/LCDHost.app/bin
 
+      # Every bundled and test layout is loaded, saved and saved again
+      # headless; nothing may be lost or changed.
+      - name: Layout round trip test
+        timeout-minutes: 10
+        run: tests/layouts/run.sh build/LCDHost.app/bin
+
       # The version of the AppImage: the version of CMakeLists.txt, plus the
       # commit outside tags.
       - name: Build AppImage

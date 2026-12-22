@@ -125,6 +125,7 @@ MainWindow::MainWindow(QWidget * parent, Qt::WindowFlags flags)
   , pps(0)
 {
   ui->setupUi(this);
+  testSaveLayoutTo_ = qEnvironmentVariable("LCDHOST_TEST_SAVE_LAYOUT");
   instTree_ = new AppInstanceTree(this);
   classTree_ = new AppClassTree(this);
   scene_ = new AppGraphicsScene(this);
@@ -1787,6 +1788,8 @@ void MainWindow::run() {
       state_ = kStateRun;
       break;
     case kStateRun:
+      if (!testSaveLayoutTo_.isEmpty())
+        testSaveLayout();
       setNextTimer();
       return;
 
@@ -1960,6 +1963,44 @@ static bool checkTime( int rate, QDateTime& now, QDateTime& next )
 
   next = now.addMSecs( diff );
   return retv;
+}
+
+// Test hook of tests/layouts/run.sh. With LCDHOST_TEST_SAVE_LAYOUT set to a
+// file, LCDHost saves the loaded layout there and quits, once every instance
+// of an available class has its plugin object and the plugins had 2 s to
+// send their setup items (or after 30 s, listing the instances still
+// waiting).
+void MainWindow::testSaveLayout()
+{
+  if (!testSaveWait_.isValid())
+    testSaveWait_.start();
+  QStringList waiting;
+  foreach (AppInstance *app_inst, tree()->list())
+    if (AppLibrary::getClass(app_inst->classId()) && !app_inst->id().hasAppObject())
+      waiting << app_inst->objectName();
+  if (!waiting.isEmpty()) {
+    if (testSaveWait_.elapsed() < 30000)
+      return;
+    qWarning() << "test: instances without a plugin object:" << waiting;
+  } else {
+    if (!testSaveSettle_.isValid())
+      testSaveSettle_.start();
+    if (testSaveSettle_.elapsed() < 2000)
+      return;
+  }
+
+  QFile file(testSaveLayoutTo_);
+  if (file.open(QIODevice::WriteOnly)) {
+    QXmlStreamWriter writer(&file);
+    writer.setAutoFormatting(true);
+    tree()->save(writer);
+    qDebug() << "test: layout saved to" << file.fileName();
+  } else {
+    qWarning() << "test: can't save the layout to" << file.fileName() << file.errorString();
+  }
+  testSaveLayoutTo_.clear();
+  setWindowModified(false);
+  state_ = kStateTerm;
 }
 
 void MainWindow::setNextTimer()

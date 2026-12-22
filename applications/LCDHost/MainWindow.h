@@ -44,6 +44,7 @@
 #include <QCloseEvent>
 #include <QDateTime>
 #include <QBasicTimer>
+#include <QElapsedTimer>
 #include <QSet>
 
 
@@ -125,6 +126,12 @@ class MainWindow : public QMainWindow
 
     void run();
     void setNextTimer();
+
+    // Test hook, see testSaveLayout().
+    QString testSaveLayoutTo_;
+    QElapsedTimer testSaveWait_;
+    QElapsedTimer testSaveSettle_;
+    void testSaveLayout();
 
 public:
     int currentLayoutZoom;
