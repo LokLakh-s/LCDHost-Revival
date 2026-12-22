@@ -224,10 +224,12 @@ jobs:
           path: installer/LCDHost-*-setup.exe
 
   # One build for both Apple silicon and Intel Macs, as Qt's own, for the
-  # oldest macOS that this Qt supports.
+  # oldest macOS that this Qt supports. On an Intel machine: GitHub's Apple
+  # silicon ones refused the jobs for lack of capacity; the tests run the
+  # Intel half.
   macos:
     timeout-minutes: 60
-    runs-on: macos-15
+    runs-on: macos-15-intel
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
       HOMEBREW_NO_INSTALL_CLEANUP: 1

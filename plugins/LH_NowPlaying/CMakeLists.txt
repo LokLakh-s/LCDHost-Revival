@@ -1,6 +1,6 @@
-# The players come from the system's media controls on both systems
-# (Players/SystemMediaSession.h): on Windows also the players found by name,
-# on Linux MPRIS only.
+# The players come from the system's media controls (Players/
+# SystemMediaSession.h): on Windows also the players found by name, on
+# Linux MPRIS only. macOS has no public interface for them: no player yet.
 set(nowplaying_sources
     LH_QtPlugin_NowPlaying.cpp LH_QtPlugin_NowPlaying.h
     Players/Player.cpp Players/Player.h
@@ -11,6 +11,16 @@ set(nowplaying_sources
     Objects/LH_NowPlayingRemoteControl.cpp Objects/LH_NowPlayingRemoteControl.h
     Objects/LH_NowPlayingImage.cpp Objects/LH_NowPlayingImage.h
     LH_NowPlaying.qrc)
+
+if(APPLE)
+    lh_add_plugin(LH_NowPlaying CF
+        SOURCES ${nowplaying_sources} Players/SystemMediaSession_none.cpp
+        INCLUDES Players Helpers
+        QT Network Xml
+        LIBS LH_Image LH_Bar LH_Text
+        DEFINES LH_NOWPLAYING_LIBRARY VERSION=3.03)
+    return()
+endif()
 
 if(NOT WIN32)
     find_package(Qt6 REQUIRED COMPONENTS DBus)

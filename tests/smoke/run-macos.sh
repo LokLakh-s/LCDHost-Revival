@@ -10,8 +10,8 @@ set -u
 
 APP=$(cd "$1" && pwd)
 DURATION=${2:-20}
-# As in run.sh; NowPlaying, TS3 and UsbDisplay also check that the bundle
-# carries the Qt modules that only plugins use.
+# As in run.sh; TS3 and UsbDisplay also check that the bundle carries the
+# Qt modules that only plugins use.
 PLUGINS="Bar Decor Dial Graph Image Text VirtualLCD Lg160x43 Lg320x240 LgBacklight NowPlaying TS3 NetworkDisplay UsbDisplay"
 DOMAIN=se.linkdata.LCDHost
 DATA="$HOME/Documents/LCDHost"
