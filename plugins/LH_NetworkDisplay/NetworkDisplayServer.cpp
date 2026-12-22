@@ -183,8 +183,10 @@ void NetworkDisplayServer::read(QTcpSocket *socket)
 
 void NetworkDisplayServer::handle(QTcpSocket *socket, const QByteArray &request)
 {
-    // "GET /path?query HTTP/1.1"
-    const QList<QByteArray> words = request.left(request.indexOf("\r\n")).split(' ');
+    // "GET /path?query HTTP/1.1", alone when the request has no header
+    // (QByteArray::left() of a negative size is empty).
+    const qsizetype eol = request.indexOf("\r\n");
+    const QList<QByteArray> words = (eol < 0 ? request : request.left(eol)).split(' ');
     if (words.size() != 3 || !words.at(2).startsWith("HTTP/1."))
     {
         reply(socket, "400 Bad Request", "text/plain", "Bad request\n");

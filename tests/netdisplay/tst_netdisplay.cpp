@@ -35,7 +35,7 @@ Response parse(const QByteArray &data)
     const QByteArray head = end < 0 ? data : data.left(end);
     response.body = end < 0 ? QByteArray() : data.mid(end + 4);
     const qsizetype eol = head.indexOf("\r\n");
-    response.status = head.left(eol).mid(QByteArrayLiteral("HTTP/1.1 ").size());
+    response.status = (eol < 0 ? head : head.left(eol)).mid(QByteArrayLiteral("HTTP/1.1 ").size());
     response.headers = eol < 0 ? QByteArray() : head.mid(eol + 2);
     return response;
 }
