@@ -32,4 +32,5 @@ HEADERS += \
     LH_DataViewerData.h \
     LH_DataViewerExpiredImage.h \
     LH_DataViewerDataTypes.h \
+    LH_DataViewerAddress.h \
     LH_DataViewerDial.h

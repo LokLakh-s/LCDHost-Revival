@@ -23,6 +23,7 @@
   */
 
 #include "LH_DataViewerConnector.h"
+#include "LH_DataViewerAddress.h"
 #include <QRegularExpression>
 #include <QDebug>
 #include <QPainter>
@@ -452,9 +453,7 @@ void LH_DataViewerConnector::mapFileChanged()
                                     {
                                         for(int i = 0; i<memAddress.count()-1; i++)
                                         {
-                                            uint val;
-                                            sscanf(memAddress.at(i+1).toLatin1().data(), "%x", &val);
-                                            offsets.append(val);
+                                            offsets.append(uint(DataViewerAddress::parseHex(memAddress.at(i+1))));
                                         }
                                     }
 

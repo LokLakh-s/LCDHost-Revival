@@ -30,6 +30,11 @@ Versions up to 0.0.38 were released by the original author; see the
 - Monitoring: the shared memory of AIDA64, MSI Afterburner, GPU-Z and
   CoreTemp is read within its bounds, so that an unexpected layout can no
   longer make LCDHost read past it.
+- DataViewer: memory maps work with 64-bit programs (addresses above 4 GB,
+  8-byte pointers in pointer chains) as well as with 32-bit ones, whose
+  modules LCDHost, a 64-bit program itself, did not find. Text values are
+  shown (they always showed "??"), and 4-byte float values are read as
+  floats.
 
 ## [0.4.0] - 2026-12-22
 

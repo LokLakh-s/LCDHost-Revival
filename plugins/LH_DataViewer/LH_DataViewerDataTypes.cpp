@@ -19,13 +19,15 @@
 
 #include "LH_DataViewerDataTypes.h"
 
+#include "LH_DataViewerAddress.h"
+
 #define MAX_STRING 256
 
-QHash<QString, uint> modules_;
+QHash<QString, quint64> modules_;
 
 QString dataNode::getProcessValue() {
-    int val_int;
-    qreal val_flt;
+    qint32 val_int;
+    float val_flt;      // a 4-byte float, not a qreal
     double val_dbl;
     qlonglong val_lng;
     QString val_string;
@@ -69,60 +71,61 @@ QString dataNode::getProcessValue() {
     return "??";
 }
 
-bool dataNode::getProcessValue(uint address, QList<uint> offsets, void *dest, size_t len)
+// Follows a pointer chain: reads a pointer of the program's size at the
+// address, then adds the offset, once per offset.
+bool dataNode::followPointers(quint64 &address, const QList<uint> &offsets)
+{
+    const int size = pointerSize();
+    for(uint offset : offsets)
+    {
+        quint64 pointer = 0;   // little-endian: a 4-byte pointer fills the low half
+        if(!getProcessValue(address, QList<uint>(), &pointer, size_t(size)))
+            return false;
+        address = DataViewerAddress::applyOffset(pointer, offset, size);
+    }
+    return true;
+}
+
+bool dataNode::getProcessValue(quint64 address, QList<uint> offsets, void *dest, size_t len)
 {
     SIZE_T r = 0;
-    if(offsets.count()>0)
-    {
-        //int offsetCount = sizeof(offsets)/sizeof(uint);
-        for(int i = 0; i<offsets.count(); i++)
-        {
-            if(!getProcessValue(address, QList<uint>(), &address, 4))
-               return false;
-            address += offsets.at(i);
-        }
-    }
+    if(!followPointers(address, offsets))
+        return false;
     if( len == 0 ) len = sizeof(dest);
 #ifdef Q_OS_WIN
-    ReadProcessMemory( processHandle(), (BYTE *) address, dest, len, &r );
+    ReadProcessMemory( processHandle(), reinterpret_cast<LPCVOID>(quintptr(address)), dest, len, &r );
+#else
+    Q_UNUSED(dest);
 #endif
     return (r == len);
 }
 
-bool dataNode::getProcessValue(uint address, QList<uint> offsets, QString *dest, bool unicode)
+bool dataNode::getProcessValue(quint64 address, QList<uint> offsets, QString *dest, bool unicode)
 {
-    if( HANDLE hProcess = processHandle() )
-    {
-        if(offsets.count()>0)
-        {
-            for(int i = 0; i<offsets.count(); i++)
-            {
-                if(!getProcessValue(address, QList<uint>(), &address, 4))
-                   return false;
-                address += offsets.at(i);
-            }
-        }
+    HANDLE hProcess = processHandle();
+    if( !hProcess || !followPointers(address, offsets) )
+        return false;
 
-        QByteArray srcdata;
-        while( srcdata.size() < MAX_STRING )
-        {
-            char ch = '\0';
+    QByteArray srcdata;
+    while( srcdata.size() < MAX_STRING )
+    {
+        char ch = '\0';
 #ifdef Q_OS_WIN
-            if( ! ReadProcessMemory(hProcess, (BYTE *) address ++, &ch, 1, 0) )
-                return false;
+        if( ! ReadProcessMemory(hProcess, reinterpret_cast<LPCVOID>(quintptr(address ++)), &ch, 1, 0) )
+            return false;
 #else
-            Q_UNUSED( hProcess );
+        Q_UNUSED( hProcess );
+        return false;
 #endif
-            if( ch == '\0' ) break;
-            srcdata.append( ch );
-        }
-        if( dest )
-        {
-            if( unicode ) dest->append( QString::fromUtf8( srcdata ) );
-            else dest->append( QString::fromLocal8Bit( srcdata ) );
-        }
+        if( ch == '\0' ) break;
+        srcdata.append( ch );
     }
-    return false;
+    if( dest )
+    {
+        if( unicode ) dest->append( QString::fromUtf8( srcdata ) );
+        else dest->append( QString::fromLocal8Bit( srcdata ) );
+    }
+    return true;
 }
 
 bool dataNode::validatePID( DWORD pid, QString exeFile )
@@ -190,7 +193,15 @@ void dataNode::indexModules( DWORD pid )
 
     modules_.clear();
 
-    HANDLE modulesSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, pid);
+    // SNAPMODULE32 also lists the modules of a 32-bit program. The snapshot
+    // can fail while the program loads modules: try again.
+    HANDLE modulesSnapshot = INVALID_HANDLE_VALUE;
+    for(int attempt = 0; attempt < 5 && modulesSnapshot == INVALID_HANDLE_VALUE; ++attempt)
+    {
+        modulesSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
+        if(modulesSnapshot == INVALID_HANDLE_VALUE && GetLastError() != ERROR_BAD_LENGTH)
+            break;
+    }
     if ( modulesSnapshot == INVALID_HANDLE_VALUE )
         return;
 
@@ -198,7 +209,7 @@ void dataNode::indexModules( DWORD pid )
     while(searching)
     {
         QString moduleName = QString::fromWCharArray(moduleInfo.szModule);
-        uint moduleAddr = reinterpret_cast<UINT_PTR>(moduleInfo.modBaseAddr);
+        const quint64 moduleAddr = quint64(reinterpret_cast<quintptr>(moduleInfo.modBaseAddr));
         modules_.insert(moduleName, moduleAddr);
         modules_.insert(QString("\"%1\"").arg(moduleName), moduleAddr);
         //qDebug() << moduleName << ":" << moduleAddr;
@@ -216,7 +227,7 @@ QString dataNode::getProcessVersion(QString exeFile)
 #ifdef Q_OS_WIN
     QString version = "";
 
-    HANDLE moduleSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE, processID_);
+    HANDLE moduleSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, processID_);
     if ( moduleSnapshot == INVALID_HANDLE_VALUE )
         return "";
 
@@ -249,7 +260,7 @@ QString dataNode::getProcessVersion(QString exeFile)
                                 break;
                         }
                     }
-                delete verData;
+                delete[] verData;
             }
         }
         searching = Module32Next(moduleSnapshot, &moduleInfo);
@@ -302,6 +313,7 @@ dataNode::dataNode(dataNode* parentNode, itemDefinition def, QString nodeValue )
     childNodes_ = QHash<QString, QList<dataNode*> >();
     processHandle_ = NULL;
     processID_ = -1;
+    pointerSize_ = int(sizeof(void *));
 }
 
 dataNode::~dataNode()
@@ -515,6 +527,10 @@ bool dataNode::openProcess(QString exeFile, QString targetVersion, QString &feed
             return false;
         }
 
+        // A 32-bit program runs under WOW64 and has 4-byte pointers.
+        BOOL wow64 = FALSE;
+        pointerSize_ = (IsWow64Process(processHandle_, &wow64) && wow64) ? 4 : int(sizeof(void *));
+
         refreshProcessValues();
         return true;
     }
@@ -531,7 +547,7 @@ QList<uint> dataNode::memoryOffsets()
     return definition_.offsets;
 }
 
-bool dataNode::getModuleAddress(QString moduleName, uint &moduleAddress)
+bool dataNode::getModuleAddress(QString moduleName, quint64 &moduleAddress)
 {
     moduleAddress = 0;
     if (modules_.contains(moduleName))
@@ -547,23 +563,20 @@ bool dataNode::getModuleAddress(QString moduleName, uint &moduleAddress)
     return false;
 }
 
-uint dataNode::memoryAddress()
+// The start address of the item: "module+offset" or an absolute address,
+// both in hexadecimal.
+quint64 dataNode::memoryAddress()
 {
-    uint addressVal = 0;
+    quint64 addressVal = 0;
 #ifdef Q_OS_WIN
-    //return definition_.memory;
     if(definition_.startAddress.contains("+"))
     {
-        uint moduleAddress;
+        quint64 moduleAddress;
         QStringList baseParts = definition_.startAddress.split('+',Qt::SkipEmptyParts);
-        if(getModuleAddress(baseParts.at(0), moduleAddress))
-        {
-            sscanf(baseParts.at(1).toLatin1().data(), "%x", &addressVal);
-            addressVal += moduleAddress;
-        } else
-            addressVal = 0;
+        if(baseParts.count() == 2 && getModuleAddress(baseParts.at(0), moduleAddress))
+            addressVal = moduleAddress + DataViewerAddress::parseHex(baseParts.at(1));
     } else
-        sscanf(definition_.startAddress.toLatin1().data(), "%x", &addressVal);
+        addressVal = DataViewerAddress::parseHex(definition_.startAddress);
 #endif
     return addressVal;
 }

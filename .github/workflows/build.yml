@@ -59,6 +59,9 @@ jobs:
       - name: HWiNFO shared memory reader tests
         run: mkdir build-hwinfo && cd build-hwinfo && qmake ../tests/hwinfo/tst_hwinfo.pro && make -j"$(nproc)" && ./tst_hwinfo
 
+      - name: DataViewer address tests
+        run: mkdir build-dataviewer && cd build-dataviewer && qmake ../tests/dataviewer/tst_dataviewer.pro && make -j"$(nproc)" && ./tst_dataviewer
+
       # Starts the built WebKitServer headless and checks the pages it draws.
       - name: WebKitServer rendering test
         timeout-minutes: 10

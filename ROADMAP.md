@@ -70,7 +70,8 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   (`HWiNFO_SENS_SM2`) and re-check the other sources (AIDA64, MSI Afterburner,
   CoreTemp, GPU-Z, SpeedFan; SpeedFan is no longer developed and its
   interface has not changed).
-- ⬜ **DataViewer**: support 64-bit processes.
+- ✅ **DataViewer**: support 64-bit processes (and 32-bit ones from the 64-bit
+  LCDHost).
 - ⬜ Re-check Mailcount and DriveStats on current Windows versions.
 
 ## Phase 3: A free driver for Logitech LCDs

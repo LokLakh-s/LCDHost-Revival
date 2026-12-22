@@ -40,7 +40,7 @@
     typedef quint32 DWORD;
 #endif
 
-extern QHash<QString, uint> modules_;
+extern QHash<QString, quint64> modules_;
 
 enum MemoryDataType
 {
@@ -143,12 +143,15 @@ class dataNode
 
     HANDLE processHandle_;
     DWORD processID_;
+    int pointerSize_;   // of the program read: 4 or 8 bytes
 
     QString getProcessValue();
 
-    bool getProcessValue(uint address, QList<uint> offsets, void *dest, size_t len);
+    bool followPointers(quint64 &address, const QList<uint> &offsets);
 
-    bool getProcessValue(uint address, QList<uint> offsets, QString *dest, bool unicode = true);
+    bool getProcessValue(quint64 address, QList<uint> offsets, void *dest, size_t len);
+
+    bool getProcessValue(quint64 address, QList<uint> offsets, QString *dest, bool unicode = true);
 
     bool validatePID(DWORD pid, QString exeFile);
 
@@ -214,7 +217,7 @@ public:
 
     QList<uint> memoryOffsets();
 
-    bool getModuleAddress(QString moduleName, uint &moduleAddress);
+    bool getModuleAddress(QString moduleName, quint64 &moduleAddress);
 
     HANDLE processHandle() const
     {
@@ -223,7 +226,14 @@ public:
         return processHandle_;
     }
 
-    uint memoryAddress();
+    int pointerSize() const
+    {
+        if( parentNode() )
+            return parentNode()->pointerSize();
+        return pointerSize_;
+    }
+
+    quint64 memoryAddress();
 };
 
 
