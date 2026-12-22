@@ -229,7 +229,7 @@ void WebKitServerWindow::updateRequests()
     {
         if( req )
         {
-            if( req->isDirty() )
+            if( !req->isDead() && req->needsRepaint() )
             {
                 rps_ ++;
                 req->repaint();

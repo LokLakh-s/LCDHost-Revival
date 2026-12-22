@@ -41,14 +41,16 @@
 
 WebKitRequest::WebKitRequest( QLocalSocket *sock, WebKitServerWindow *parent ) : QObject(parent), sock_(sock)
 {
-    page_ = new QWebEngineView(parent);
-    // page_->setNetworkAccessManager( parent->manager() );
-    // page_->mainFrame()->setScrollBarPolicy( Qt::Horizontal, Qt::ScrollBarAlwaysOff );
-    // page_->mainFrame()->setScrollBarPolicy( Qt::Vertical, Qt::ScrollBarAlwaysOff );
-    // page_->setViewportSize( QSize(0,0) );
+    // A window of its own that is never put on screen: Chromium stops
+    // drawing a page whose window is hidden or minimized, which the server
+    // window usually is.
+    page_ = new QWebEngineView();
+    page_->setAttribute(Qt::WA_DontShowOnScreen);
+    page_->setAttribute(Qt::WA_QuitOnClose, false);
 
     dirty_ = false;
     progress_ = 0;
+    sent_progress_ = -1;
     bytes_required_ = 0;
 
     connect( sock_, SIGNAL(readyRead()), this, SLOT(readyRead()) );
@@ -117,16 +119,19 @@ void WebKitRequest::setPage()
 {
     checkSize();
 
+    progress_ = 0;
     if( html().isEmpty() )
     {
         page_->load(url());
     }
     else
     {
-        page_->setHtml(html());
+        // url() is the base of the relative addresses in the HTML (images
+        // of the layout folder, for instance).
+        page_->setHtml(html(), url());
     }
 
-    page_->showMinimized();
+    page_->show();
 }
 
 void WebKitRequest::repaintRequested()
@@ -144,11 +149,21 @@ void WebKitRequest::repaint()
     if( page_->size() != image_.size() )
         page_->resize(image_.size());
 
-    image_.fill( qRgba(0,0,0,0) );
-    if( painter.begin(&image_) )
+    last_grab_.start();
+    dirty_ = false;
+    QImage frame( image_.size(), QImage::Format_ARGB32_Premultiplied );
+    frame.fill( qRgba(0,0,0,0) );
+    if( painter.begin(&frame) )
     {
         page_->render(&painter);
         painter.end();
+
+        // Pages are captured again and again (late frames, animations,
+        // scripts): only send what changed.
+        if( frame == image_ && progress_ == sent_progress_ )
+            return;
+        image_ = frame;
+        sent_progress_ = progress_;
 
         WebKitData data;
         data.bytecount = qint32(image_.sizeInBytes());
@@ -161,9 +176,12 @@ void WebKitRequest::repaint()
             if( sock_->write( (const char*)(void*)image_.bits(), data.bytecount ) == data.bytecount )
                 sock_->flush();
         }
-
-        dirty_ = false;
     }
+}
+
+bool WebKitRequest::needsRepaint() const
+{
+    return dirty_ || !last_grab_.isValid() || last_grab_.elapsed() >= 250;
 }
 
 void WebKitRequest::loadProgress(int p)
@@ -172,8 +190,10 @@ void WebKitRequest::loadProgress(int p)
     return;
 }
 
-void WebKitRequest::loadFinished(bool)
+void WebKitRequest::loadFinished(bool ok)
 {
+    if( !ok )
+        qWarning() << "WebKitServer: could not load" << page_->url().toString();
     progress_ = 100;
     dirty_ = true;
     return;

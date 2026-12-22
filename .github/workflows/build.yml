@@ -41,6 +41,17 @@ jobs:
       - name: HID unit tests
         run: mkdir build-tests && cd build-tests && qmake ../tests/hid/tst_hid.pro && make -j"$(nproc)" && ./tst_hid
 
+      - name: RSS and Atom parser tests
+        run: mkdir build-rss && cd build-rss && qmake ../tests/rss/tst_rss.pro && make -j"$(nproc)" && ./tst_rss
+
+      # Starts the built WebKitServer headless and checks the pages it draws.
+      - name: WebKitServer rendering test
+        timeout-minutes: 10
+        run: |
+          mkdir build-webkit && cd build-webkit
+          qmake ../tests/webkit/tst_webkitserver.pro && make -j"$(nproc)"
+          LH_WEBKITSERVER="$GITHUB_WORKSPACE/build/LCDHost.app/bin/WebKitServer" ./tst_webkitserver
+
       - name: Simulated Logitech devices
         run: tests/hid/run-fake-devices.sh build/LCDHost.app/bin 15
 

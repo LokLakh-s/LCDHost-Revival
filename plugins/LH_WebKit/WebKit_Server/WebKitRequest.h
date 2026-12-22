@@ -42,6 +42,7 @@
 #include <QObject>
 #include <QImage>
 #include <QSharedMemory>
+#include <QElapsedTimer>
 
 #include "WebKitServerWindow.h"
 #include "WebKitCommand.h"
@@ -62,6 +63,7 @@ public:
     QString html() const { return html_; }
     QImage image() const { return image_; }
     bool isDirty() const { return dirty_; }
+    bool needsRepaint() const;
     void repaint();
     bool isDead() const { return sock_ == NULL; }
 
@@ -88,7 +90,9 @@ private:
     QWebEngineView *page_;
     QSharedMemory sm_;
     int progress_;
+    int sent_progress_;
     bool dirty_;
+    QElapsedTimer last_grab_;
 };
 
 #endif // WEBKITREQUEST_H
