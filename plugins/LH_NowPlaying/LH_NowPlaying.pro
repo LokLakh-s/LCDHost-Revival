@@ -7,10 +7,6 @@ DEFINES += VERSION=3.03
 DEFINES += USEINTERNET
 
 
-# Windows 10, which Qt 6 and the media sessions (PlayerSystem) need.
-DEFINES += WINVER=0x0A00
-DEFINES += _WIN32_WINNT=0x0A00
-
 # PlayerSystem reads the Windows media sessions with C++/WinRT (the
 # cppwinrt headers of the Windows SDK).
 CONFIG += exceptions

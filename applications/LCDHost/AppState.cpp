@@ -172,11 +172,12 @@ void AppState::updateSecond()
   cpuLastSelfUsage_ = newSelfUsage;
   cpuLastSelfTime_ = newSelfTime;
 
-  if( netLastSecond_.device == net_data_.device && (netLastSecond_.in || netLastSecond_.out) )
+  const qint64 elapsed = net_data_.when - netLastSecond_.when;
+  if( netLastSecond_.device == net_data_.device && (netLastSecond_.in || netLastSecond_.out) && elapsed > 0 )
   {
-    qint64 factor = (net_data_.when - netLastSecond_.when);
-    net_cur_in_ = (net_data_.in - netLastSecond_.in) * factor / Q_INT64_C(1000);
-    net_cur_out_ = (net_data_.out - netLastSecond_.out) * factor / Q_INT64_C(1000);
+    // Bytes per second; counters that went back (adapter gone) give 0.
+    net_cur_in_ = qMax( Q_INT64_C(0), net_data_.in - netLastSecond_.in ) * Q_INT64_C(1000) / elapsed;
+    net_cur_out_ = qMax( Q_INT64_C(0), net_data_.out - netLastSecond_.out ) * Q_INT64_C(1000) / elapsed;
   }
   else
   {

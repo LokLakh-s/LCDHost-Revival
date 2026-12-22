@@ -26,28 +26,15 @@
 #include "RawInputDevice.h"
 
 #ifdef Q_OS_WIN
-# ifndef _WIN32_WINNT
-#  define _WIN32_WINNT 0x0501 // 0x0501 WinXP, 0x0601 WinVista
-# endif
 # include <windows.h>
 extern "C" {
-# if defined(__MINGW32__)
-#  if (__GNUC__ < 4 || (__GNUC__ == 4 && __GNUC_MINOR__ < 7))
-#   include <ddk/hidsdi.h>
-#  else
-#   include <hidsdi.h>
-#  endif
-# define HID_CAPCOUNT_T ULONG
-# else
-#  if defined(Q_OS_WIN64)
-#   include <hidsdi.h>
-#   define HID_CAPCOUNT_T USHORT
-#  else
-#   include <api/hidsdi.h>
-#   define HID_CAPCOUNT_T USHORT
-#  endif
-# endif
+# include <hidsdi.h>
 }
+# if defined(__MINGW32__)
+#  define HID_CAPCOUNT_T ULONG
+# else
+#  define HID_CAPCOUNT_T USHORT
+# endif
 #endif
 
 class AppRawInput;

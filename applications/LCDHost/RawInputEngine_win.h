@@ -23,10 +23,6 @@
 #include <QtGlobal>
 #include <QDateTime>
 
-#ifndef WINVER
-# define WINVER 0x0501
-#endif
-
 #include <windows.h>
 #include "RawInputEngine.h"
 

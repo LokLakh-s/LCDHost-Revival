@@ -18,6 +18,7 @@
 */
 
 #include <QDateTime>
+#include <QFileInfo>
 
 #include "NetworkEngine_x11.h"
 
@@ -41,7 +42,11 @@ void NetworkEngine_x11::sample( lh_netdata *data, QString adapter )
     char buf[256];
     char name[64];
     int namelen;
-    unsigned recv, xmit;
+    unsigned long long recv, xmit;
+    // All available: the hardware adapters, since bridges, containers and
+    // VPN repeat their traffic; the other interfaces but loopback if none.
+    qint64 hw_in = 0, hw_out = 0, other_in = 0, other_out = 0;
+    bool hw_found = false;
 
     list_.clear();
     if( procnetdev_ == NULL ) procnetdev_ = fopen("/proc/net/dev","r");
@@ -51,6 +56,7 @@ void NetworkEngine_x11::sample( lh_netdata *data, QString adapter )
     if( data )
     {
         data->when = QDateTime::currentDateTime().toMSecsSinceEpoch();
+        data->device = 0;
         data->in = 0;
         data->out = 0;
     }
@@ -62,23 +68,38 @@ void NetworkEngine_x11::sample( lh_netdata *data, QString adapter )
         if( fgets(buf, sizeof(buf)-1, procnetdev_) == NULL) break;
         if( buf[6] == '|' ) continue;
         *name = 0; recv = xmit = 0;
-        sscanf(buf," %64s %u %*u %*u %*u %*u %*u %*u %*u %u", name, &recv, &xmit );
+        sscanf(buf," %63s %llu %*u %*u %*u %*u %*u %*u %*u %llu", name, &recv, &xmit );
         namelen = strlen(name);
         if( namelen>0 && name[namelen-1]==':' ) name[namelen-1] = 0;
         list_.append( QString(name) );
-        if( data )
+        if( data == NULL ) continue;
+        if( !adapter.isEmpty() )
         {
-            if( adapter.isEmpty() || adapter == name )
+            if( adapter == name )
             {
                 data->device = list_.size();
                 data->in += recv;
                 data->out += xmit;
             }
         }
+        else if( QFileInfo::exists( QString("/sys/class/net/%1/device").arg(name) ) )
+        {
+            hw_found = true;
+            hw_in += recv;
+            hw_out += xmit;
+        }
+        else if( strcmp( name, "lo" ) != 0 )
+        {
+            other_in += recv;
+            other_out += xmit;
+        }
     }
 
     if( data && adapter.isEmpty() )
-        data->device = 0;
+    {
+        data->in = hw_found ? hw_in : other_in;
+        data->out = hw_found ? hw_out : other_out;
+    }
 
     return;
 }

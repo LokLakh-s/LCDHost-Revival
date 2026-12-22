@@ -124,6 +124,8 @@ defineReplace(lh_destdir) {
 
         win32 {
             win32-msvc*: DEFINES*=_CRT_SECURE_NO_WARNINGS
+            # Windows 10 or later, as Qt 6 requires.
+            DEFINES*=WINVER=0x0A00 _WIN32_WINNT=0x0A00
             # Win32 API used directly by several plugins (window lookup, messages).
             LIBS*=-luser32
         }

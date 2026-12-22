@@ -23,21 +23,12 @@
 #include <QString>
 #include "NetworkEngine.h"
 
-class NetworkEngine_NDIS;
-class NetworkEngine_TDI;
-
+// Network counters of the IP Helper API (Windows 10 or later).
 class NetworkEngine_win : public NetworkEngine
 {
 public:
-    NetworkEngine_win();
-    ~NetworkEngine_win();
-
     void sample( lh_netdata *data, QString adapter = QString() );
     QStringList list() const;
-
-private:
-    NetworkEngine_NDIS *ndis_;
-    NetworkEngine_TDI *tdi_;
 };
 
 #endif // NETWORKENGINE_WIN_H

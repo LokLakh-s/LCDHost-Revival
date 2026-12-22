@@ -18,29 +18,9 @@
 */
 
 
-#define _WIN32_WINNT 0x0501 // 0x0501 WinXP, 0x0601 WinVista
 #include <windows.h>
 
 #include "MemoryEngine_win.h"
-
-#ifdef __MINGW32__
-# include <ntdef.h>
-# include <winbase.h>
-/*
-typedef struct _MEMORYSTATUSEX {
-  DWORD     dwLength;
-  DWORD     dwMemoryLoad;
-  DWORDLONG ullTotalPhys;
-  DWORDLONG ullAvailPhys;
-  DWORDLONG ullTotalPageFile;
-  DWORDLONG ullAvailPageFile;
-  DWORDLONG ullTotalVirtual;
-  DWORDLONG ullAvailVirtual;
-  DWORDLONG ullAvailExtendedVirtual;
-} MEMORYSTATUSEX, *LPMEMORYSTATUSEX;
-extern "C" BOOL WINAPI GlobalMemoryStatusEx( LPMEMORYSTATUSEX lpBuffer );
-*/
-#endif
 
 void MemoryEngine_win::sample( lh_memdata *p ) const
 {

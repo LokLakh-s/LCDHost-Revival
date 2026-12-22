@@ -46,6 +46,11 @@ Versions up to 0.0.38 were released by the original author; see the
   that no longer cuts a 64-bit address in half.
 - Now Playing: track information from foobar2000 that arrives without a
   terminating null is no longer read past its end.
+- Network speed: a sample taken late scaled the bytes per second the wrong
+  way, and an adapter going away gave a negative speed.
+- Linux: network counters no longer wrap around every 4 GB, and "All
+  available" counts the hardware adapters, without loopback and the virtual
+  interfaces (bridges, containers, VPN) that repeat their traffic.
 
 ### Changed
 
@@ -55,6 +60,9 @@ Versions up to 0.0.38 were released by the original author; see the
   repository. Without events, LCDHost polls iTunes instead.
 - Weather, Monitoring, DriveStats and Cursor read and write their data with
   Qt's JSON support; the bundled `codeleap/json` library is removed.
+- Windows 10 or later is required, as for Qt 6. The network counters come
+  from the IP Helper API (64-bit counters) instead of the Windows XP era
+  TDI and NDIS queries; "All available" counts the hardware adapters.
 
 ## [0.4.0] - 2026-12-22
 

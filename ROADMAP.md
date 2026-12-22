@@ -45,7 +45,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   - ✅ iTunes COM SDK (Now Playing): removed; iTunes is driven through its
     automation interface by member names, and its events are found in its
     type library at run time.
-- ⬜ Target Windows 10 or later (required by Qt 6) and remove Windows XP era
+- ✅ Target Windows 10 or later (required by Qt 6) and remove Windows XP era
   workarounds.
 - ⬜ Clean up compiler warnings and keep the build warning-free in CI.
 

@@ -195,19 +195,15 @@ OTHER_FILES += lcdhost.rc
 
 win32 {
     RC_FILE = lcdhost.rc
-    LIBS *= -lkernel32 -luser32 -lws2_32 -lgdi32 -lhid -ladvapi32
+    LIBS *= -lkernel32 -luser32 -lws2_32 -lgdi32 -lhid -ladvapi32 -liphlpapi
     SOURCES += CPUEngine_win.cpp \
         MemoryEngine_win.cpp \
         NetworkEngine_win.cpp \
-        NetworkEngine_NDIS.cpp \
-        NetworkEngine_TDI.cpp \
         RawInputEngine_win.cpp \
         RawInputDevice_win.cpp
     HEADERS += CPUEngine_win.h \
         MemoryEngine_win.h \
         NetworkEngine_win.h \
-        NetworkEngine_NDIS.h \
-        NetworkEngine_TDI.h \
         RawInputEngine_win.h \
         RawInputDevice_win.h
 }

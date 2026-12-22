@@ -28,9 +28,6 @@
 #include <QSystemTrayIcon>
 
 #ifdef Q_OS_WIN
-# ifndef _WIN32_WINNT
-#  define _WIN32_WINNT 0x0501 // 0x0501 WinXP, 0x0601 WinVista
-# endif
 # include <windows.h>
 #endif
 
