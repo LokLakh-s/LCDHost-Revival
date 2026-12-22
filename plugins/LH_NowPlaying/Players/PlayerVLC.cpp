@@ -66,9 +66,25 @@ HWND CPlayerVLC::FindVLCWindow()
     return m_VLCHandle;
 }
 
-bool CPlayerVLC::TestUrl(std::wstring port)
+// The web interface of VLC uses HTTP basic authentication with an empty
+// user name.
+std::wstring CPlayerVLC::AuthorizationHeader(const QString &password)
 {
-    return CInternet::TestUrl(L"http://127.0.0.1:" + port + L"/requests/status.xml");
+    if (password.isEmpty())
+        return std::wstring();
+    const QByteArray credentials = (QStringLiteral(":") + password).toUtf8().toBase64();
+    return L"Authorization: Basic " + QString::fromLatin1(credentials).toStdWString() + L"\r\n";
+}
+
+bool CPlayerVLC::TestUrl(std::wstring port, const QString &password)
+{
+    return CInternet::TestUrl(L"http://127.0.0.1:" + port + L"/requests/status.xml", AuthorizationHeader(password));
+}
+
+// Requests /requests/<query> of the web interface.
+std::wstring CPlayerVLC::Request(const std::wstring &query)
+{
+    return CInternet::DownloadUrl(L"http://127.0.0.1:" + m_Port + L"/requests/" + query, CP_UTF8, m_Headers);
 }
 /*
 ** CPlayerVLC
@@ -76,9 +92,10 @@ bool CPlayerVLC::TestUrl(std::wstring port)
 ** Constructor.
 **
 */
-CPlayerVLC::CPlayerVLC(std::wstring port) : CPlayer(),
+CPlayerVLC::CPlayerVLC(std::wstring port, const QString &password) : CPlayer(),
 	m_LastCheckTime(0),
     m_Port(port),
+    m_Headers(AuthorizationHeader(password)),
     xml_()
 {
 }
@@ -100,11 +117,11 @@ CPlayerVLC::~CPlayerVLC()
 ** Creates a shared class object.
 **
 */
-CPlayer* CPlayerVLC::Create(std::wstring port)
+CPlayer* CPlayerVLC::Create(std::wstring port, const QString &password)
 {
 	if (!c_Player)
 	{
-        c_Player = new CPlayerVLC(port);
+        c_Player = new CPlayerVLC(port, password);
 	}
 
 	return c_Player;
@@ -119,7 +136,7 @@ CPlayer* CPlayerVLC::Create(std::wstring port)
 void CPlayerVLC::UpdateData()
 {
     xml_.clear();
-    xml_.addData(QString::fromStdWString(CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml", CP_UTF8)));
+    xml_.addData(QString::fromStdWString(Request(L"status.xml")));
 
     QStringList currentPosition;
     while (!xml_.atEnd())
@@ -171,7 +188,7 @@ void CPlayerVLC::UpdateData()
     if((m_Measures & MEASURE_COVER) && m_State != PLAYER_STOPPED)
     {
         xml_.clear();
-        xml_.addData(QString::fromStdWString(CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/playlist.xml", CP_UTF8)));
+        xml_.addData(QString::fromStdWString(Request(L"playlist.xml")));
         while (!xml_.atEnd())
         {
             xml_.readNext();
@@ -218,7 +235,7 @@ void CPlayerVLC::UpdateData()
 */
 void CPlayerVLC::Pause()
 {
-    CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml?command=pl_pause", CP_UTF8);
+    Request(L"status.xml?command=pl_pause");
 }
 
 /*
@@ -230,9 +247,9 @@ void CPlayerVLC::Pause()
 void CPlayerVLC::Play()
 {
     if(m_State == PLAYER_PAUSED)
-        CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml?command=pl_pause", CP_UTF8);
+        Request(L"status.xml?command=pl_pause");
     else
-        CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml?command=pl_play", CP_UTF8);
+        Request(L"status.xml?command=pl_play");
 }
 
 /*
@@ -243,7 +260,7 @@ void CPlayerVLC::Play()
 */
 void CPlayerVLC::Stop()
 {
-    CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml?command=pl_stop", CP_UTF8);
+    Request(L"status.xml?command=pl_stop");
 }
 
 /*
@@ -254,7 +271,7 @@ void CPlayerVLC::Stop()
 */
 void CPlayerVLC::Next()
 {
-    CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml?command=pl_next", CP_UTF8);
+    Request(L"status.xml?command=pl_next");
 }
 
 /*
@@ -265,7 +282,7 @@ void CPlayerVLC::Next()
 */
 void CPlayerVLC::Previous()
 {
-    CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml?command=pl_previous", CP_UTF8);
+    Request(L"status.xml?command=pl_previous");
 }
 
 #ifdef DISABLED_CONTROLS
@@ -327,7 +344,7 @@ void CPlayerVLC::SetVolume(int volume)
 void CPlayerVLC::SetShuffle(bool state)
 {
     Q_UNUSED(state);
-    CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml?command=pl_random", CP_UTF8);
+    Request(L"status.xml?command=pl_random");
     /*if (!m_PlayingStream)
 	{
 		m_Shuffle = state;
@@ -345,7 +362,7 @@ void CPlayerVLC::SetShuffle(bool state)
 void CPlayerVLC::SetRepeat(bool state)
 {
     Q_UNUSED(state);
-    CInternet::DownloadUrl(L"http://127.0.0.1:"+m_Port+L"/requests/status.xml?command=pl_repeat", CP_UTF8);
+    Request(L"status.xml?command=pl_repeat");
     /*if (!m_PlayingStream)
 	{
 		m_Repeat = state;

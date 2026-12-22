@@ -144,6 +144,7 @@ public:
     LH_Qt_QString *setup_heading_playerConfig_break1_;
     QHash<QString, LH_Qt_bool*> setup_enable_players_;
     LH_Qt_QString *setup_vlc_port_;
+    LH_Qt_QString *setup_vlc_password_;
 
     LH_Qt_QString *setup_heading_keyBindings_;
     LH_Qt_QString *setup_heading_keyBindings_break1_;

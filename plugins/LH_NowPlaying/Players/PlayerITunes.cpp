@@ -1,5 +1,6 @@
 /*
   Copyright (C) 2011 Birunthan Mohanathas (www.poiru.net)
+  Copyright (C) 2026 The LCDHost Revival contributors
 
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License
@@ -20,26 +21,225 @@
 #include <QDebug>
 #include <QFile>
 
+#include <algorithm>
+#include <vector>
+
 CPlayer* CPlayerITunes::c_Player = NULL;
  HINSTANCE g_Instance;
+
+namespace {
+
+// Values of the automation interface of iTunes.
+const long PlayerStateStopped = 0;      // then 1 playing, 2 fast forward, 3 rewind
+const long ArtworkFormatJPEG = 1;
+const long ArtworkFormatPNG = 2;
+const long ArtworkFormatBMP = 3;
+
+class Variant
+{
+public:
+	Variant() { VariantInit(&v); }
+	~Variant() { VariantClear(&v); }
+	VARIANT v;
+private:
+	Variant(const Variant&);
+	Variant& operator=(const Variant&);
+};
+
+// Calls a member of an automation object by name. args are in their
+// natural order; flags is DISPATCH_METHOD, DISPATCH_PROPERTYGET or
+// DISPATCH_PROPERTYPUT.
+HRESULT DispatchInvoke(IDispatch* object, const wchar_t* name, WORD flags, VARIANT* result,
+					   const VARIANT* args = NULL, UINT argCount = 0)
+{
+	if (!object)
+		return E_POINTER;
+	DISPID dispid;
+	LPOLESTR member = const_cast<LPOLESTR>(name);
+	HRESULT hr = object->GetIDsOfNames(IID_NULL, &member, 1, LOCALE_USER_DEFAULT, &dispid);
+	if (FAILED(hr))
+		return hr;
+
+	// DISPPARAMS lists the arguments from the last to the first.
+	std::vector<VARIANT> reversed(args, args + argCount);
+	std::reverse(reversed.begin(), reversed.end());
+	DISPID putId = DISPID_PROPERTYPUT;
+	DISPPARAMS params = { reversed.empty() ? NULL : &reversed[0], NULL, argCount, 0 };
+	if (flags & DISPATCH_PROPERTYPUT)
+	{
+		params.rgdispidNamedArgs = &putId;
+		params.cNamedArgs = 1;
+	}
+	return object->Invoke(dispid, IID_NULL, LOCALE_USER_DEFAULT, flags, &params, result, NULL, NULL);
+}
+
+std::wstring GetString(IDispatch* object, const wchar_t* name)
+{
+	Variant result;
+	if (FAILED(DispatchInvoke(object, name, DISPATCH_PROPERTYGET, &result.v)) ||
+		FAILED(VariantChangeType(&result.v, &result.v, 0, VT_BSTR)) || !result.v.bstrVal)
+		return std::wstring();
+	return std::wstring(result.v.bstrVal, SysStringLen(result.v.bstrVal));
+}
+
+bool GetLong(IDispatch* object, const wchar_t* name, long* value)
+{
+	Variant result;
+	if (FAILED(DispatchInvoke(object, name, DISPATCH_PROPERTYGET, &result.v)) ||
+		FAILED(VariantChangeType(&result.v, &result.v, 0, VT_I4)))
+		return false;
+	*value = result.v.lVal;
+	return true;
+}
+
+bool GetBool(IDispatch* object, const wchar_t* name, bool* value)
+{
+	Variant result;
+	if (FAILED(DispatchInvoke(object, name, DISPATCH_PROPERTYGET, &result.v)) ||
+		FAILED(VariantChangeType(&result.v, &result.v, 0, VT_BOOL)))
+		return false;
+	*value = result.v.boolVal != VARIANT_FALSE;
+	return true;
+}
+
+// An object property (or, with arguments, an item of a collection). The
+// caller releases it; NULL if there is none.
+IDispatch* GetDispatch(IDispatch* object, const wchar_t* name, const VARIANT* args = NULL, UINT argCount = 0)
+{
+	Variant result;
+	const WORD flags = argCount ? WORD(DISPATCH_METHOD | DISPATCH_PROPERTYGET) : WORD(DISPATCH_PROPERTYGET);
+	if (FAILED(DispatchInvoke(object, name, flags, &result.v, args, argCount)) ||
+		result.v.vt != VT_DISPATCH || !result.v.pdispVal)
+		return NULL;
+	IDispatch* value = result.v.pdispVal;
+	value->AddRef();
+	return value;
+}
+
+HRESULT PutLong(IDispatch* object, const wchar_t* name, long value)
+{
+	VARIANT arg;
+	VariantInit(&arg);
+	arg.vt = VT_I4;
+	arg.lVal = value;
+	return DispatchInvoke(object, name, DISPATCH_PROPERTYPUT, NULL, &arg, 1);
+}
+
+HRESULT PutBool(IDispatch* object, const wchar_t* name, bool value)
+{
+	VARIANT arg;
+	VariantInit(&arg);
+	arg.vt = VT_BOOL;
+	arg.boolVal = value ? VARIANT_TRUE : VARIANT_FALSE;
+	return DispatchInvoke(object, name, DISPATCH_PROPERTYPUT, NULL, &arg, 1);
+}
+
+HRESULT Call(IDispatch* object, const wchar_t* name)
+{
+	Variant result;
+	return DispatchInvoke(object, name, DISPATCH_METHOD, &result.v);
+}
+
+// Releases a COM object when it goes out of scope.
+class Ref
+{
+public:
+	explicit Ref(IDispatch* object) : p(object) {}
+	~Ref() { if (p) p->Release(); }
+	IDispatch* p;
+private:
+	Ref(const Ref&);
+	Ref& operator=(const Ref&);
+};
+
+} // namespace
 
 /*
 ** CEventHandler
 **
-** Constructor.
+** Constructor: connects to the event interface of iTunes.
 **
 */
 CPlayerITunes::CEventHandler::CEventHandler(CPlayerITunes* player) :
     m_RefCount(0),
     m_Player(player),
 	m_ConnectionPoint(),
-	m_ConnectionCookie()
+	m_ConnectionCookie(),
+	m_EventIID(IID_NULL)
 {
-	IConnectionPointContainer* icpc;
-	m_Player->m_iTunes->QueryInterface(IID_IConnectionPointContainer, (void**)&icpc);
-	icpc->FindConnectionPoint(DIID__IiTunesEvents, &m_ConnectionPoint);
-	m_ConnectionPoint->Advise(this, &m_ConnectionCookie);
+	for (int i = 0; i < EventCount; ++i)
+		m_Dispids[i] = DISPID_UNKNOWN;
+
+	IConnectionPointContainer* icpc = NULL;
+	if (FAILED(m_Player->m_iTunes->QueryInterface(IID_IConnectionPointContainer, (void**)&icpc)) || !icpc)
+		return;
+	IEnumConnectionPoints* points = NULL;
+	if (SUCCEEDED(icpc->EnumConnectionPoints(&points)) && points)
+	{
+		IConnectionPoint* point = NULL;
+		while (!m_ConnectionPoint && points->Next(1, &point, NULL) == S_OK)
+		{
+			IID iid;
+			if (SUCCEEDED(point->GetConnectionInterface(&iid)) && ResolveEvents(iid))
+			{
+				m_EventIID = iid;
+				if (SUCCEEDED(point->Advise(this, &m_ConnectionCookie)))
+				{
+					m_ConnectionPoint = point;
+					break;
+				}
+			}
+			point->Release();
+		}
+		points->Release();
+	}
 	icpc->Release();
+	if (!m_ConnectionPoint)
+		qWarning() << "LH_NowPlaying: iTunes events unavailable, polling iTunes instead";
+}
+
+/*
+** ResolveEvents
+**
+** Finds the dispatch IDs of the events in the type library of iTunes.
+**
+*/
+bool CPlayerITunes::CEventHandler::ResolveEvents(const IID& iid)
+{
+	static const wchar_t* const names[EventCount] = {
+		L"OnPlayerPlayEvent",
+		L"OnPlayerStopEvent",
+		L"OnPlayerPlayingTrackChangedEvent",
+		L"OnSoundVolumeChangedEvent",
+		L"OnAboutToPromptUserToQuitEvent"
+	};
+
+	ITypeInfo* info = NULL;
+	if (FAILED(m_Player->m_iTunes->GetTypeInfo(0, LOCALE_USER_DEFAULT, &info)) || !info)
+		return false;
+	ITypeLib* library = NULL;
+	UINT index = 0;
+	HRESULT hr = info->GetContainingTypeLib(&library, &index);
+	info->Release();
+	if (FAILED(hr) || !library)
+		return false;
+	ITypeInfo* events = NULL;
+	hr = library->GetTypeInfoOfGuid(iid, &events);
+	library->Release();
+	if (FAILED(hr) || !events)
+		return false;
+
+	bool found = false;
+	for (int i = 0; i < EventCount; ++i)
+	{
+		LPOLESTR name = const_cast<LPOLESTR>(names[i]);
+		if (SUCCEEDED(events->GetIDsOfNames(&name, 1, &m_Dispids[i])))
+			found = true;
+		else
+			m_Dispids[i] = DISPID_UNKNOWN;
+	}
+	events->Release();
+	return found;
 }
 
 /*
@@ -59,13 +259,14 @@ CPlayerITunes::CEventHandler::~CEventHandler()
 
 HRESULT STDMETHODCALLTYPE CPlayerITunes::CEventHandler::QueryInterface(REFIID iid, void** ppvObject)
 {
-	if (iid == IID_IUnknown || iid == IID_IUnknown || iid == DIID__IiTunesEvents)
+	if (iid == IID_IUnknown || iid == IID_IDispatch || (iid == m_EventIID && iid != IID_NULL))
 	{
 		++m_RefCount;
 		*ppvObject = this;
 		return S_OK;
 	}
 
+	*ppvObject = NULL;
 	return E_NOINTERFACE;
 }
 
@@ -74,6 +275,7 @@ ULONG STDMETHODCALLTYPE CPlayerITunes::CEventHandler::AddRef()
 	return ++m_RefCount;
 }
 
+// The handler belongs to the player, which deletes it.
 ULONG STDMETHODCALLTYPE CPlayerITunes::CEventHandler::Release()
 {
 	return --m_RefCount;
@@ -81,29 +283,37 @@ ULONG STDMETHODCALLTYPE CPlayerITunes::CEventHandler::Release()
 
 HRESULT STDMETHODCALLTYPE CPlayerITunes::CEventHandler::Invoke(DISPID dispidMember, REFIID, LCID, WORD, DISPPARAMS* dispParams, VARIANT*, EXCEPINFO*, UINT*)
 {
-	switch (dispidMember)
+	if (dispidMember == DISPID_UNKNOWN)
+		return S_OK;
+
+	if (dispidMember == m_Dispids[EventPlay])
 	{
-	case ITEventPlayerPlay:
 		m_Player->OnStateChange(true);
 		m_Player->OnTrackChange();
-		break;
-
-	case ITEventPlayerStop:
+	}
+	else if (dispidMember == m_Dispids[EventStop])
+	{
 		m_Player->OnStateChange(false);
-		break;
-
-	case ITEventPlayerPlayingTrackChanged:
+	}
+	else if (dispidMember == m_Dispids[EventTrackChanged])
+	{
 		m_Player->OnTrackChange();
-		break;
-
-	case ITEventSoundVolumeChanged:
-		m_Player->OnVolumeChange(dispParams->rgvarg[0].intVal);
-		break;
-
-	case ITEventAboutToPromptUserToQuit:
-		PostMessage(m_Player->m_CallbackWindow, WM_USER, ITEventAboutToPromptUserToQuit, 0);
+	}
+	else if (dispidMember == m_Dispids[EventVolumeChanged])
+	{
+		if (dispParams && dispParams->cArgs >= 1)
+		{
+			Variant volume;
+			if (SUCCEEDED(VariantCopyInd(&volume.v, &dispParams->rgvarg[0])) &&
+				SUCCEEDED(VariantChangeType(&volume.v, &volume.v, 0, VT_I4)))
+				m_Player->OnVolumeChange(volume.v.lVal);
+		}
+	}
+	else if (dispidMember == m_Dispids[EventAboutToQuit])
+	{
+		// Let go of iTunes, so that it quits without asking about scripts.
+		PostMessage(m_Player->m_CallbackWindow, WM_USER, TIMER_CHECKACTIVE, 0);
 		SetTimer(m_Player->m_CallbackWindow, TIMER_CHECKACTIVE, 500, NULL);
-		break;
 	}
 
 	return S_OK;
@@ -179,20 +389,29 @@ CPlayer* CPlayerITunes::Create()
 /*
 ** Initialize
 **
-** Initialize iTunes COM interface and event handler.
+** Connects to the running iTunes and to its events.
 **
 */
 void CPlayerITunes::Initialize()
 {
     CoInitializeEx(NULL, COINIT_MULTITHREADED);
-	while (true)
+	CLSID clsid;
+	if (FAILED(CLSIDFromProgID(L"iTunes.Application", &clsid)))
 	{
-        HRESULT hr = CoCreateInstance(CLSID_iTunesApp, NULL, CLSCTX_LOCAL_SERVER, IID_IiTunes, (PVOID*)&m_iTunes);
-        if (hr == CO_E_SERVER_EXEC_FAILURE)
+		qWarning() << "LH_NowPlaying: iTunes is not registered for automation";
+		CoUninitialize();
+		m_Initialized = false;
+		return;
+	}
+	for (int attempt = 0; ; ++attempt)
+	{
+        HRESULT hr = CoCreateInstance(clsid, NULL, CLSCTX_LOCAL_SERVER, IID_IDispatch, (PVOID*)&m_iTunes);
+        if (hr == CO_E_SERVER_EXEC_FAILURE && attempt < 20)
         {
-            qDebug() << "iTunes appears to be busy.";
             // This seems to happen if there is a modal dialog being shown in iTunes
             // or some other delay has occurred. Retrying should do the trick.
+            qDebug() << "iTunes appears to be busy.";
+            Sleep(100);
             continue;
         }
         else if (hr != S_OK)
@@ -201,7 +420,6 @@ void CPlayerITunes::Initialize()
             CoUninitialize();
             m_iTunes = NULL;
         }
-        //else qDebug() << "iTunes aquired via COM";
         break;
 	}
 
@@ -213,14 +431,14 @@ void CPlayerITunes::Initialize()
 		m_iTunesEvent = new CEventHandler(this);
 
 		// Try getting track info and player state
-		ITPlayerState state;
-		if (SUCCEEDED(m_iTunes->get_PlayerState(&state)))
+		long state;
+		if (GetLong(m_iTunes, L"PlayerState", &state))
 		{
-			if (state == ITPlayerStateStopped)
+			if (state == PlayerStateStopped)
 			{
 				// Determine if paused of stopped
-				long position;
-				m_iTunes->get_PlayerPosition(&position);
+				long position = 0;
+				GetLong(m_iTunes, L"PlayerPosition", &position);
 
 				if (position != 0)
 				{
@@ -228,15 +446,13 @@ void CPlayerITunes::Initialize()
 					OnTrackChange();
 				}
 			}
-			else if (state == ITPlayerStatePlaying)
+			else
 			{
 				m_State = PLAYER_PLAYING;
 				OnTrackChange();
 			}
 
-                        long volume = 0;
-                        //m_iTunes->get_SoundVolume(&volume);
-                        m_Volume = (UINT)volume;
+			m_Volume = 0;
 		}
 	}
 	else
@@ -257,9 +473,12 @@ void CPlayerITunes::Uninitialize()
 	{
 		m_Initialized = false;
 		ClearData();
+		m_TrackKey.clear();
 
-		m_iTunes->Release();
 		delete m_iTunesEvent;
+		m_iTunesEvent = NULL;
+		m_iTunes->Release();
+		m_iTunes = NULL;
         CoUninitialize();
 	}
 }
@@ -281,7 +500,7 @@ LRESULT CALLBACK CPlayerITunes::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 		return 0;
 
 	case WM_USER:
-		if (wParam == ITEventAboutToPromptUserToQuit)
+		if (wParam == TIMER_CHECKACTIVE)
 		{
 			// Event handler calls this through a PostMessage when iTunes quits
 			player->Uninitialize();
@@ -328,6 +547,32 @@ bool CPlayerITunes::CheckWindow()
 }
 
 /*
+** PollChanges
+**
+** Without events, reads the state and the track at each update.
+**
+*/
+void CPlayerITunes::PollChanges()
+{
+	long state;
+	if (GetLong(m_iTunes, L"PlayerState", &state))
+		OnStateChange(state != PlayerStateStopped);
+
+	std::wstring key;
+	if (IDispatch* track = GetDispatch(m_iTunes, L"CurrentTrack"))
+	{
+		Ref release(track);
+		key = GetString(track, L"Name") + L'\n' + GetString(track, L"Artist") + L'\n' +
+			  GetString(track, L"Album") + L'\n' + GetString(track, L"Location");
+	}
+	if (key != m_TrackKey)
+	{
+		m_TrackKey = key;
+		OnTrackChange();
+	}
+}
+
+/*
 ** UpdateData
 **
 ** Called during each update of the main measure.
@@ -335,11 +580,15 @@ bool CPlayerITunes::CheckWindow()
 */
 void CPlayerITunes::UpdateData()
 {
-	if ((m_Initialized || CheckWindow()) && m_State != PLAYER_STOPPED)
+	if (!m_Initialized && !CheckWindow())
+		return;
+	if (!m_iTunesEvent || !m_iTunesEvent->IsConnected())
+		PollChanges();
+	if (m_State != PLAYER_STOPPED)
 	{
 		long position;
-		m_iTunes->get_PlayerPosition(&position);
-		m_Position = (UINT)position;
+		if (GetLong(m_iTunes, L"PlayerPosition", &position))
+			m_Position = (UINT)position;
 	}
 }
 
@@ -351,148 +600,91 @@ void CPlayerITunes::UpdateData()
 */
 void CPlayerITunes::OnTrackChange()
 {
-	IITTrack* track;
-	HRESULT hr = m_iTunes->get_CurrentTrack(&track);
-	if (SUCCEEDED(hr) && track)
-	{
-                BSTR tmpStr;
-		long tmpVal;
-
-		// Get metadata
-		track->get_Artist(&tmpStr);
-                if(tmpStr) m_Artist = tmpStr; else m_Artist.clear();
-
-		track->get_Name(&tmpStr);
-                if(tmpStr) m_Title = tmpStr; else m_Title.clear();
-
-		track->get_Album(&tmpStr);
-                if(tmpStr) m_Album = tmpStr; else m_Album.clear();
-
-		track->get_Duration(&tmpVal);
-		m_Duration = (UINT)tmpVal;
-
-		// Rating is 0 - 100, divide to 0 - 5
-		track->get_Rating(&tmpVal);
-		tmpVal /= 20L;
-		m_Rating = (UINT)tmpVal;
-
-		IITPlaylist* playlist;
-		hr = track->get_Playlist(&playlist);
-		if (SUCCEEDED(hr))
-		{
-			VARIANT_BOOL shuffle;
-			hr = playlist->get_Shuffle(&shuffle);
-			if (SUCCEEDED(hr))
-			{
-				m_Shuffle = (bool)shuffle;
-			}
-
-			ITPlaylistRepeatMode repeat;
-			hr = playlist->get_SongRepeat(&repeat);
-			if (SUCCEEDED(hr))
-			{
-				m_Repeat = (bool)repeat;
-			}
-
-			playlist->Release();
-		}
-
-		IITFileOrCDTrack* file;
-                hr = track->QueryInterface(IID_IITFileOrCDTrack, (void**)&file);
-		if (SUCCEEDED(hr))
-		{
-			file->get_Location(&tmpStr);
-			file->Release();
-			if (tmpStr && wcscmp(tmpStr, m_FilePath.c_str()) != 0)
-			{
-				++m_TrackCount;
-				m_FilePath = tmpStr;
-
-                                if ((m_Measures & MEASURE_COVER) && !CachedArtworkValid())
-				{
-                                        m_CoverPath.clear();
-
-					// Check for embedded art through iTunes interface
-					IITArtworkCollection* artworkCollection;
-					hr = track->get_Artwork(&artworkCollection);
-					if (SUCCEEDED(hr))
-					{
-                                                long count;
-						artworkCollection->get_Count(&count);
-
-						if (count > 0)
-						{
-                                                        IITArtwork* artwork;
-							hr = artworkCollection->get_Item(1, &artwork);
-                                                        if (SUCCEEDED(hr))
-							{
-                                                                ITArtworkFormat fmt;
-                                                                QString extension = "png";
-
-                                                                switch(artwork->get_Format(&fmt))
-                                                                {
-                                                                case S_FALSE:
-                                                                    #ifdef iTunes_debug
-                                                                        qDebug() << "iTunes: artwork: format unavailable";
-                                                                    #endif
-                                                                    break;
-                                                                case S_OK:
-                                                                    switch(fmt)
-                                                                    {
-                                                                    case ITArtworkFormatJPEG:
-                                                                        extension = "jpg";
-                                                                        break;
-                                                                    case ITArtworkFormatPNG:
-                                                                        extension = "png";
-                                                                        break;
-                                                                    case ITArtworkFormatBMP:
-                                                                        extension = "png";
-                                                                        break;
-                                                                    case ITArtworkFormatUnknown:
-                                                                    default:
-                                                                        extension = "unknown";
-                                                                        break;
-                                                                    }
-                                                                    #ifdef iTunes_debug
-                                                                        qDebug() << "iTunes: artwork: format is " << extension;
-                                                                    #endif
-                                                                    if (extension=="unknown") extension = "jpg";
-                                                                    break;
-                                                                }
-                                                                if(QFile::exists(m_artworkCache->cacheFile))
-                                                                    QFile::remove(m_artworkCache->cacheFile);
-                                                                UpdateCachedArtwork( QString("%0%1art.%2")
-                                                                        .arg(m_artworkCache->cachePath)
-                                                                        .arg(m_artworkCache->cachePath.endsWith("/")? "" : "/")
-                                                                        .arg(extension) );
-
-                                                                tmpStr = ::SysAllocString((const OLECHAR*)(m_artworkCache->cacheFile.replace("/","\\")).utf16());
-                                                                hr = artwork->SaveArtworkToFile(tmpStr);
-                                                                if (SUCCEEDED(hr))
-                                                                {
-                                                                        m_CoverPath = m_artworkCache->cacheFile.toStdWString();
-                                                                }
-
-                                                                artwork->Release();
-                                                        }
-						}
-
-						artworkCollection->Release();
-					}
-				}
-
-				if (m_Measures & MEASURE_LYRICS)
-				{
-					FindLyrics();
-				}
-			}
-		}
-
-		track->Release();
-	}
-	else
+	IDispatch* track = GetDispatch(m_iTunes, L"CurrentTrack");
+	if (!track)
 	{
 		ClearData();
+		return;
+	}
+	Ref releaseTrack(track);
+
+	// Get metadata
+	m_Artist = GetString(track, L"Artist");
+	m_Title = GetString(track, L"Name");
+	m_Album = GetString(track, L"Album");
+
+	long value;
+	m_Duration = GetLong(track, L"Duration", &value) ? (UINT)value : 0;
+
+	// Rating is 0 - 100, divide to 0 - 5
+	m_Rating = GetLong(track, L"Rating", &value) ? (UINT)(value / 20L) : 0;
+
+	if (IDispatch* playlist = GetDispatch(track, L"Playlist"))
+	{
+		Ref releasePlaylist(playlist);
+		bool shuffle;
+		if (GetBool(playlist, L"Shuffle", &shuffle))
+			m_Shuffle = shuffle;
+		long repeat;
+		if (GetLong(playlist, L"SongRepeat", &repeat))
+			m_Repeat = repeat != 0;
+	}
+
+	// Only file and CD tracks have a location.
+	const std::wstring location = GetString(track, L"Location");
+	if (location.empty() || location == m_FilePath)
+		return;
+	++m_TrackCount;
+	m_FilePath = location;
+
+	if ((m_Measures & MEASURE_COVER) && !CachedArtworkValid())
+	{
+		m_CoverPath.clear();
+
+		// Check for embedded art through iTunes interface
+		IDispatch* artworks = GetDispatch(track, L"Artwork");
+		Ref releaseArtworks(artworks);
+		long count = 0;
+		if (artworks && GetLong(artworks, L"Count", &count) && count > 0)
+		{
+			VARIANT first;
+			VariantInit(&first);
+			first.vt = VT_I4;
+			first.lVal = 1;
+			if (IDispatch* artwork = GetDispatch(artworks, L"Item", &first, 1))
+			{
+				Ref releaseArtwork(artwork);
+				QString extension = "jpg";
+				long format;
+				if (GetLong(artwork, L"Format", &format) &&
+					(format == ArtworkFormatPNG || format == ArtworkFormatBMP))
+					extension = "png";
+				#ifdef iTunes_debug
+					qDebug() << "iTunes: artwork: format is " << extension;
+				#endif
+
+				if(QFile::exists(m_artworkCache->cacheFile))
+					QFile::remove(m_artworkCache->cacheFile);
+				UpdateCachedArtwork( QString("%0%1art.%2")
+						.arg(m_artworkCache->cachePath)
+						.arg(m_artworkCache->cachePath.endsWith("/")? "" : "/")
+						.arg(extension) );
+
+				VARIANT path;
+				VariantInit(&path);
+				path.vt = VT_BSTR;
+				path.bstrVal = ::SysAllocString((const OLECHAR*)(m_artworkCache->cacheFile.replace("/","\\")).utf16());
+				Variant result;
+				if (SUCCEEDED(DispatchInvoke(artwork, L"SaveArtworkToFile", DISPATCH_METHOD, &result.v, &path, 1)))
+					m_CoverPath = m_artworkCache->cacheFile.toStdWString();
+				VariantClear(&path);
+			}
+		}
+	}
+
+	if (m_Measures & MEASURE_LYRICS)
+	{
+		FindLyrics();
 	}
 }
 
@@ -534,7 +726,7 @@ void CPlayerITunes::OnVolumeChange(int volume)
 */
 void CPlayerITunes::Pause()
 {
-	m_iTunes->Pause();
+	Call(m_iTunes, L"Pause");
 }
 
 /*
@@ -545,7 +737,7 @@ void CPlayerITunes::Pause()
 */
 void CPlayerITunes::Play()
 {
-	m_iTunes->Play();
+	Call(m_iTunes, L"Play");
 }
 
 /*
@@ -554,9 +746,9 @@ void CPlayerITunes::Play()
 ** Handles the Stop bang.
 **
 */
-void CPlayerITunes::Stop() 
+void CPlayerITunes::Stop()
 {
-	m_iTunes->Stop();
+	Call(m_iTunes, L"Stop");
 }
 
 /*
@@ -565,9 +757,9 @@ void CPlayerITunes::Stop()
 ** Handles the Next bang.
 **
 */
-void CPlayerITunes::Next() 
+void CPlayerITunes::Next()
 {
-	m_iTunes->NextTrack();
+	Call(m_iTunes, L"NextTrack");
 }
 
 /*
@@ -576,9 +768,9 @@ void CPlayerITunes::Next()
 ** Handles the Previous bang.
 **
 */
-void CPlayerITunes::Previous() 
+void CPlayerITunes::Previous()
 {
-	m_iTunes->PreviousTrack();
+	Call(m_iTunes, L"PreviousTrack");
 }
 
 /*
@@ -589,7 +781,7 @@ void CPlayerITunes::Previous()
 */
 void CPlayerITunes::SetPosition(int position)
 {
-	m_iTunes->put_PlayerPosition((long)position);
+	PutLong(m_iTunes, L"PlayerPosition", (long)position);
 }
 
 /*
@@ -600,13 +792,10 @@ void CPlayerITunes::SetPosition(int position)
 */
 void CPlayerITunes::SetRating(int rating)
 {
-	IITTrack* track;
-	HRESULT hr = m_iTunes->get_CurrentTrack(&track);
-	if (SUCCEEDED(hr) && track)
+	if (IDispatch* track = GetDispatch(m_iTunes, L"CurrentTrack"))
 	{
-		rating *= 20;
-		track->put_Rating((long)rating);
-		track->Release();
+		Ref release(track);
+		PutLong(track, L"Rating", (long)(rating * 20));
 	}
 }
 
@@ -618,7 +807,7 @@ void CPlayerITunes::SetRating(int rating)
 */
 void CPlayerITunes::SetVolume(int volume)
 {
-	m_iTunes->put_SoundVolume((long)volume);
+	PutLong(m_iTunes, L"SoundVolume", (long)volume);
 }
 
 /*
@@ -629,22 +818,15 @@ void CPlayerITunes::SetVolume(int volume)
 */
 void CPlayerITunes::SetShuffle(bool state)
 {
-	IITTrack* track;
-	HRESULT hr = m_iTunes->get_CurrentTrack(&track);
-	if (SUCCEEDED(hr) && track)
+	if (IDispatch* track = GetDispatch(m_iTunes, L"CurrentTrack"))
 	{
-		IITPlaylist* playlist;
-		hr = track->get_Playlist(&playlist);
-		if (SUCCEEDED(hr))
+		Ref releaseTrack(track);
+		if (IDispatch* playlist = GetDispatch(track, L"Playlist"))
 		{
+			Ref releasePlaylist(playlist);
 			m_Shuffle = state;
-			VARIANT_BOOL shuffle = m_Shuffle ? VARIANT_TRUE : VARIANT_FALSE;
-			playlist->put_Shuffle(shuffle);
-
-			playlist->Release();
+			PutBool(playlist, L"Shuffle", m_Shuffle);
 		}
-
-		track->Release();
 	}
 }
 
@@ -656,21 +838,15 @@ void CPlayerITunes::SetShuffle(bool state)
 */
 void CPlayerITunes::SetRepeat(bool state)
 {
-	IITTrack* track;
-	HRESULT hr = m_iTunes->get_CurrentTrack(&track);
-	if (SUCCEEDED(hr) && track)
+	if (IDispatch* track = GetDispatch(m_iTunes, L"CurrentTrack"))
 	{
-		IITPlaylist* playlist;
-		hr = track->get_Playlist(&playlist);
-		if (SUCCEEDED(hr))
+		Ref releaseTrack(track);
+		if (IDispatch* playlist = GetDispatch(track, L"Playlist"))
 		{
+			Ref releasePlaylist(playlist);
 			m_Repeat = state;
-			playlist->put_SongRepeat((ITPlaylistRepeatMode)m_Repeat);
-
-			playlist->Release();
+			PutLong(playlist, L"SongRepeat", m_Repeat ? 1 : 0);   // 1: repeat the song
 		}
-
-		track->Release();
 	}
 }
 
@@ -682,7 +858,7 @@ void CPlayerITunes::SetRepeat(bool state)
 */
 void CPlayerITunes::ClosePlayer()
 {
-	m_iTunes->Quit();
+	Call(m_iTunes, L"Quit");
 	Uninitialize();
 	SetTimer(m_CallbackWindow, TIMER_CHECKACTIVE, 500, NULL);
 }

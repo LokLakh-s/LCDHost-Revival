@@ -64,10 +64,30 @@ QString CInternet::getLastErrorMessage()
 }
 
 
-bool CInternet::TestUrl(const std::wstring& url)
+// Opens a URL; an HTTP error (such as 401 for a wrong password) is a
+// failure, not a page to read.
+HINTERNET CInternet::OpenUrl(const std::wstring& url, const std::wstring& headers)
 {
-    DWORD flags = INTERNET_FLAG_RESYNCHRONIZE;
-    HINTERNET hUrlDump = InternetOpenUrl(c_NetHandle, url.c_str(), NULL, 0, flags, 0);
+    const DWORD flags = INTERNET_FLAG_RESYNCHRONIZE | INTERNET_FLAG_NO_UI;
+    HINTERNET handle = InternetOpenUrl(c_NetHandle, url.c_str(),
+                                       headers.empty() ? NULL : headers.c_str(),
+                                       headers.empty() ? 0 : DWORD(-1), flags, 0);
+    if (!handle)
+        return NULL;
+    DWORD status = 0;
+    DWORD size = sizeof(status);
+    if (HttpQueryInfo(handle, HTTP_QUERY_STATUS_CODE | HTTP_QUERY_FLAG_NUMBER, &status, &size, NULL) &&
+        status >= 400)
+    {
+        InternetCloseHandle(handle);
+        return NULL;
+    }
+    return handle;
+}
+
+bool CInternet::TestUrl(const std::wstring& url, const std::wstring& headers)
+{
+    HINTERNET hUrlDump = OpenUrl(url, headers);
 
     if (!hUrlDump)
         return false;
@@ -84,12 +104,11 @@ bool CInternet::TestUrl(const std::wstring& url)
 ** Downloads given url and returns it as a string.
 **
 */
-std::wstring CInternet::DownloadUrl(const std::wstring& url, int codepage)
+std::wstring CInternet::DownloadUrl(const std::wstring& url, int codepage, const std::wstring& headers)
 {
 	// From WebParser.cpp
 	std::wstring result;
-	DWORD flags = INTERNET_FLAG_RESYNCHRONIZE;
-    HINTERNET hUrlDump = InternetOpenUrl(c_NetHandle, url.c_str(), NULL, 0, flags, 0);
+    HINTERNET hUrlDump = OpenUrl(url, headers);
 
 	if (!hUrlDump)
 	{

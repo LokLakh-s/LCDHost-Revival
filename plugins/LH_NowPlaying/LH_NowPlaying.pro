@@ -35,7 +35,6 @@ LIBS += -lwininet -lshell32 -lole32 -loleaut32 -luuid -ladvapi32
 
 INCLUDEPATH += \
     SDKs \
-    SDKs/iTunes \
     Players \
     Helpers
 
@@ -43,7 +42,6 @@ LIBS *= -lLH_Image -lLH_Bar -lLH_Text
 
 SOURCES += \
     LH_QtPlugin_NowPlaying.cpp \
-    SDKs/iTunes/iTunesCOMInterface_i.c \
     Players/Player.cpp \
     Players/PlayerITunes.cpp \
     Players/PlayerWinamp.cpp \
@@ -64,8 +62,6 @@ SOURCES += \
 
 HEADERS += \
     LH_QtPlugin_NowPlaying.h \
-    SDKs/iTunes/iTunesCOMInterface.h \
-    SDKs/iTunes/DispEx.h \
     Players/Player.h \
     Players/PlayerITunes.h \
     Players/PlayerWinamp.h \

@@ -6,7 +6,6 @@ below lists what is bundled, where, and under which terms.
 
 | Component | Version | Location | License | Used by |
 |---|---|---|---|---|
-| iTunes COM SDK (generated headers) | — | `plugins/LH_NowPlaying/SDKs/iTunes/` | **Proprietary** (Apple) | `LH_NowPlaying` |
 | Winamp SDK headers (`wa_*.h`) | — | `plugins/LH_NowPlaying/SDKs/Winamp/` | Nullsoft SDK terms | `LH_NowPlaying` |
 | Icons based on the Silk set (resized to 12, 14 and 16 px) | — | `layouts/g19-eos/Status Icons/` | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/), Silk by Mark James (famfamfam.com) | sample layout |
 
@@ -36,8 +35,9 @@ same Microsoft co-installers.
   have not been checked for redistribution. The Logitech LCD SDK was removed
   in 0.3.0: the `LH_LgLcdMan` plugin is only built when a developer points
   `LGLCD_SDK_DIR` to their own copy (see the [README](../README.md)), and the
-  releases no longer include it. Removing the iTunes COM SDK is tracked in the
-  [roadmap](../ROADMAP.md).
+  releases no longer include it. The iTunes COM SDK was removed after 0.4.0:
+  Now Playing drives iTunes through its automation interface by member names,
+  without Apple's headers.
 - **No more outdated copies.** The TagLib 1.7 and zlib 1.2.5 copies that
   the original project bundled were replaced in 0.4.0 by TagLib 2, fetched
   like libusb and hidapi.

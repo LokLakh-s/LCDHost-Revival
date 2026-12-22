@@ -145,7 +145,7 @@ char __lcdhostplugin_xml[] =
 "<td align='center' class='yes'>Yes</td>"
 "</tr>"
 "<tr>"
-"<td class='info' colspan='4'>Requires the \"Web Interface\" to be enabled, found under View &gt; Add Interface &gt; Web Interface.</td>"
+"<td class='info' colspan='4'>Requires the web interface of VLC: in Tools &gt; Preferences, Show settings: All, check Web in Interface &gt; Main interfaces, and set a password in Main interfaces &gt; Lua (enter it in VLC Password, in the player settings).</td>"
 "</tr>"
 
 "<tr>"
@@ -249,6 +249,10 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
 
     (setup_vlc_port_ = new LH_Qt_QString(this, "VLC Port","8080", LH_FLAG_NOSOURCE | LH_FLAG_NOSINK))->setHelp(
                 "Specify the port the VLC web admin interface runs on (default is 8080).");
+    // Plugin settings are stored on this computer, never in a layout.
+    (setup_vlc_password_ = new LH_Qt_QString(this, "VLC Password","", LH_FLAG_NOSOURCE | LH_FLAG_NOSINK))->setHelp(
+                "The password of the VLC web interface, which VLC 2.1 and later require: in VLC, Tools &gt; Preferences, "
+                "Show settings: All, Interface &gt; Main interfaces &gt; Lua, Lua HTTP Password.");
 
     //---------------------------------------------------------------------------------------
 
@@ -537,10 +541,10 @@ void LH_QtPlugin_NowPlaying::refresh_data() {
                     player->SetPlayer("Spotify");
                     break;
                 }
-                if (priorities_.at(i) == "VLC" && CPlayerVLC::TestUrl(setup_vlc_port_->value().toStdWString()))
+                if (priorities_.at(i) == "VLC" && CPlayerVLC::TestUrl(setup_vlc_port_->value().toStdWString(), setup_vlc_password_->value()))
                 {
                     if(player) delete player;
-                    player = CPlayerVLC::Create(setup_vlc_port_->value().toStdWString());
+                    player = CPlayerVLC::Create(setup_vlc_port_->value().toStdWString(), setup_vlc_password_->value());
                     player->SetPlayer("VLC");
                     break;
                 }
@@ -582,7 +586,7 @@ void LH_QtPlugin_NowPlaying::refresh_data() {
                 if (!setup_enable_players_.value("Spotify")->value() || !FindWindowA("SpotifyMainWindow", NULL))
                     return clearPlayer();
             if(player->GetPlayer()=="VLC")
-                if (!setup_enable_players_.value("VLC")->value() || !CPlayerVLC::TestUrl(setup_vlc_port_->value().toStdWString()))
+                if (!setup_enable_players_.value("VLC")->value() || !CPlayerVLC::TestUrl(setup_vlc_port_->value().toStdWString(), setup_vlc_password_->value()))
                     return clearPlayer();
             if(player->GetPlayer().startsWith("System"))
                 if (!setup_enable_players_.value("System")->value() || !CPlayerSystem::Available())
@@ -702,6 +706,7 @@ void LH_QtPlugin_NowPlaying::selectPage(QObject *sender)
     for(int i=0; i<setup_enable_players_.keys().count(); i++)
         setup_enable_players_[setup_enable_players_.keys().at(i)]->setVisible(sender == setup_page_playerConfig_);
     setup_vlc_port_->setVisible(sender == setup_page_playerConfig_);
+    setup_vlc_password_->setVisible(sender == setup_page_playerConfig_);
 
     setup_heading_keyBindings_->setVisible(sender == setup_page_keyBindings_);
     setup_heading_keyBindings_break1_->setVisible(sender == setup_page_keyBindings_);

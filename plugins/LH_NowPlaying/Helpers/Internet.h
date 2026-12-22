@@ -29,13 +29,15 @@ public:
 	static void Initialize();
 	static void Finalize();
 
-    static bool TestUrl(const std::wstring& url);
-    static std::wstring DownloadUrl(const std::wstring& url, int codepage);
+    // headers: extra request headers, each ending with "\r\n".
+    static bool TestUrl(const std::wstring& url, const std::wstring& headers = std::wstring());
+    static std::wstring DownloadUrl(const std::wstring& url, int codepage, const std::wstring& headers = std::wstring());
     static std::wstring EncodeUrl(const std::wstring& url);
 	static void DecodeReferences(std::wstring& str);
 	static std::wstring ConvertToWide(LPCSTR str, int codepage);
 
 private:
+    static HINTERNET OpenUrl(const std::wstring& url, const std::wstring& headers);
     static QString getLastErrorMessage();
 	static HINTERNET c_NetHandle;
 };

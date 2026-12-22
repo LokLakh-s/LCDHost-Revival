@@ -35,6 +35,17 @@ Versions up to 0.0.38 were released by the original author; see the
   modules LCDHost, a 64-bit program itself, did not find. Text values are
   shown (they always showed "??"), and 4-byte float values are read as
   floats.
+- Now Playing: VLC 2.1 and later, whose web interface requires a password:
+  enter it in **VLC Password** in the player settings (it stays on your
+  computer). A refused password or another HTTP error no longer counts as
+  VLC answering.
+
+### Changed
+
+- Now Playing: iTunes is driven through its automation interface by the
+  names of its members, and its events are found in its type library at
+  run time; the proprietary iTunes COM SDK headers are gone from the
+  repository. Without events, LCDHost polls iTunes instead.
 
 ## [0.4.0] - 2026-12-22
 

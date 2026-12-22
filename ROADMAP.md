@@ -38,11 +38,13 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
 - ⬜ Replace in-house helpers with Qt equivalents: `codeleap/json` →
   `QJsonDocument`.
 - ✅ DataViewer: stop using a layout-provided string as a `printf` format.
-- 🚧 **Stop redistributing proprietary SDKs**: let developers point the build
+- ✅ **Stop redistributing proprietary SDKs**: let developers point the build
   to their own copy and make the dependent features optional.
   - ✅ Logitech LCD SDK: removed in 0.3.0; `LgLcdMan` is built only with
     `LGLCD_SDK_DIR` and is no longer in the releases.
-  - ⬜ iTunes COM SDK (Now Playing).
+  - ✅ iTunes COM SDK (Now Playing): removed; iTunes is driven through its
+    automation interface by member names, and its events are found in its
+    type library at run time.
 - ⬜ Target Windows 10 or later (required by Qt 6) and remove Windows XP era
   workarounds.
 - ⬜ Clean up compiler warnings and keep the build warning-free in CI.
@@ -59,8 +61,8 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   Media Transport Controls, ⬜ MPRIS on Linux, which needs the plugin to build
   on Linux first) so that any modern player works,
   instead of per-player window hacks that broke over time (Spotify, iTunes /
-  Apple Music). Support the VLC web interface password. Check whether the
-  "MSN Now Playing" message receiver is still useful.
+  Apple Music). ✅ Support the VLC web interface password. ⬜ Check whether
+  the "MSN Now Playing" message receiver is still useful.
 - 🚧 **TeamSpeak**: ✅ send the ClientQuery API key required since TeamSpeak
   3.1.3 (tested in CI against a fake ClientQuery server); ⬜ TeamSpeak 5 and
   6, which replaced ClientQuery with the Remote Apps API (JSON over a local

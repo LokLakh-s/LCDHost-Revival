@@ -27,9 +27,10 @@ class CPlayerVLC : public CPlayer
 public:
     virtual ~CPlayerVLC();
 
-    static CPlayer* Create(std::wstring port);
+    // password: of the VLC web interface (required since VLC 2.1).
+    static CPlayer* Create(std::wstring port, const QString &password);
     static HWND FindVLCWindow();
-    static bool TestUrl(std::wstring port);
+    static bool TestUrl(std::wstring port, const QString &password);
 
 	virtual void UpdateData();
 
@@ -47,7 +48,7 @@ public:
     //virtual void OpenPlayer(std::wstring& path);
 
 protected:
-    CPlayerVLC(std::wstring port);
+    CPlayerVLC(std::wstring port, const QString &password);
 
 private:
     static CPlayer* c_Player;
@@ -56,7 +57,11 @@ private:
 
 	DWORD m_LastCheckTime;
     std::wstring m_Port;
+    std::wstring m_Headers;     // the password, as an Authorization header
     QXmlStreamReader xml_;
+
+    static std::wstring AuthorizationHeader(const QString &password);
+    std::wstring Request(const std::wstring &query);
 
 };
 
