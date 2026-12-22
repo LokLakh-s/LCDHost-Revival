@@ -59,6 +59,7 @@ const char *LH_QtPlugin_TS3::userInit()
     myclid_ = -1;
     pendingRegisters_ = 0;
     refreshNeeded_ = false;
+    triedOnce_ = false;
 
     setup_connection_details_ = new LH_Qt_QString(this, "^ConnectionDetails", QString(), LH_FLAG_NOSINK | LH_FLAG_NOSOURCE, lh_type_string_html );
 
@@ -108,20 +109,24 @@ const char *LH_QtPlugin_TS3::userInit()
 
     updateStatus(false);
     updateTalking(true);
-    openConnection();
+    // No connection yet: the stored API Key is applied after userInit().
     return 0;
 }
 
 int LH_QtPlugin_TS3::notify( int code, void *param )
 {
-    Q_UNUSED(param);
-    if( code & LH_NOTE_SECOND && server_action_ == sa_disconnected  && tryConnectTimer_.elapsed() >= 5000)
+    // LCDHost sends a notify without flags once the stored settings are
+    // applied: the first connection waits for it, then retries every 5 s.
+    if( server_action_ == sa_disconnected &&
+        ( (code == 0 && !triedOnce_) ||
+          ((code & LH_NOTE_SECOND) && tryConnectTimer_.elapsed() >= 5000) ) )
         openConnection();
-    return LH_NOTE_SECOND;
+    return LH_NOTE_SECOND | LH_QtPlugin::notify(code, param);
 }
 
 void LH_QtPlugin_TS3::openConnection()
 {
+    triedOnce_ = true;
     switch(socket_->state())
     {
     case QAbstractSocket::UnconnectedState:

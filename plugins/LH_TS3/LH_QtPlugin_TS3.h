@@ -89,6 +89,7 @@ class LH_QtPlugin_TS3 : public LH_QtPlugin
     bool refreshNeeded_;    // a notification came while a request was pending
     QString usedKey_;       // the API key sent on this connection
     QString authProblem_;   // why TeamSpeak refuses LCDHost, empty if it does not
+    bool triedOnce_;        // a connection was attempted since the plugin loaded
 
     void openConnection();
     void registerEvents();
