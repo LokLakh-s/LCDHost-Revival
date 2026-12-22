@@ -113,13 +113,21 @@ const char *LH_QtPlugin_TS3::userInit()
     return 0;
 }
 
+int LH_QtPlugin_TS3::polling()
+{
+    // LCDHost first calls polling() once the stored settings (API Key) are
+    // applied, and the plugin never asks for it: the first connection waits
+    // for this call. notify() can come before, right after loading.
+    if( !triedOnce_ && server_action_ == sa_disconnected )
+        openConnection();
+    return 0;
+}
+
 int LH_QtPlugin_TS3::notify( int code, void *param )
 {
-    // LCDHost sends a notify without flags once the stored settings are
-    // applied: the first connection waits for it, then retries every 5 s.
-    if( server_action_ == sa_disconnected &&
-        ( (code == 0 && !triedOnce_) ||
-          ((code & LH_NOTE_SECOND) && tryConnectTimer_.elapsed() >= 5000) ) )
+    // Retries every 5 s, once the first connection was attempted.
+    if( triedOnce_ && (code & LH_NOTE_SECOND) && server_action_ == sa_disconnected &&
+        tryConnectTimer_.elapsed() >= 5000 )
         openConnection();
     return LH_NOTE_SECOND | LH_QtPlugin::notify(code, param);
 }

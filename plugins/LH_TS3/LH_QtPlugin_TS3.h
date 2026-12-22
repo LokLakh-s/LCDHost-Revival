@@ -123,6 +123,7 @@ protected:
 
 public:
     const char *userInit();
+    int polling();
     int notify( int code, void *param );
 
     int sendMessage(QString);
