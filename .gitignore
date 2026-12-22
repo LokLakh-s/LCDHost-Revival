@@ -4,18 +4,10 @@
 Debug/
 Release/
 
-# qmake / Qt Creator
-*.pro.user*
+# Qt Creator and aqtinstall
 *.qmlproject.user*
-.qmake.stash
-QT_HOST_BINS
 aqtinstall.log
-Makefile*
-moc_*.cpp
-ui_*.h
-qrc_*.cpp
-*.o
-*.obj
+QT_HOST_BINS
 
 # CMake
 CMakeFiles/

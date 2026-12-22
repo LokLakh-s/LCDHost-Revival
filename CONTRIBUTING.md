@@ -37,8 +37,8 @@ Please do **not** report security vulnerabilities in public issues, see
 ## Development setup
 
 See [Building from source](README.md#building-from-source). In short: Qt 6
-(6.8 or later) with `qtwebengine`, then `qmake ../LCDHost.pro -r` and `make` (or `nmake` on
-Windows) from a separate build directory.
+(6.8 or later) with `qtwebengine`, then
+`cmake -S . -B build -G Ninja` and `cmake --build build`.
 
 Useful tips:
 
@@ -87,13 +87,13 @@ Maintainers release from `master`:
 
 1. Move the `Unreleased` entries of [CHANGELOG.md](CHANGELOG.md) to a new
    `## [x.y.z] - YYYY-MM-DD` section and update the links at the bottom.
-2. Set `LH_VERSION` in `qmakecache/qmakecache.pro` and update
+2. Set the version in `project()` of `CMakeLists.txt` and update
    `applications/LCDHost/whatsnew.html`.
 3. Commit ("Release x.y.z"), tag the commit `vx.y.z`, then push the commit
    and the tag. The CI builds both platforms and publishes the GitHub
    release: the archives, the AppImage, `SHA256SUMS`, and the changelog
    section as notes (see `packaging/release/`). It refuses a tag that does
-   not match `LH_VERSION` or has no changelog section.
+   not match the version of `CMakeLists.txt` or has no changelog section.
 
 ## Licensing of contributions
 

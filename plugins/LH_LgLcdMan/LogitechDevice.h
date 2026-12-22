@@ -31,11 +31,11 @@
 # endif
 # include "windows.h"
 // # include "../wow64.h"
-# include <lglcd.h> // Logitech LCD SDK, see LH_LgLcdMan.pro
+# include <lglcd.h> // Logitech LCD SDK, see CMakeLists.txt
 #endif
 
 #ifdef Q_OS_MAC
-# include <lgLcdError.h> // Logitech LCD SDK, see LH_LgLcdMan.pro
+# include <lgLcdError.h> // Logitech LCD SDK, see CMakeLists.txt
 # include <lgLcd.h>
 # ifndef ERROR_FILE_NOT_FOUND
 #  define ERROR_FILE_NOT_FOUND 2

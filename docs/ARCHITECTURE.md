@@ -35,9 +35,9 @@ current (inherited) design; planned changes are listed in the
 | `applications/LCDHostDriverSetup/` | Windows only: elevated helper that installs or removes the WinUSB driver of the G19 display, built on libwdi. |
 | `applications/lh_logger/` | Logging to `Documents/LCDHost/logs/`. |
 | `linkdata/lh_api5plugin/` | The plugin API: `lh_plugin.h` (C ABI) and the `LH_Qt*` C++ helper classes most plugins are built on. |
-| `codeleap/` | Libraries shared by the CodeLeap plugins: JSON (`json`), conditional formatting (`ConditionalFormatting`), offline translation cache (`SimpleTranslator`). |
+| `codeleap/` | Libraries shared by the CodeLeap plugins: conditional formatting (`ConditionalFormatting`), data lines for graphs and dials (`DataCollection`), offline translation cache (`SimpleTranslator`). |
 | `plugins/` | One directory per plugin; `LgCommon/` holds code shared by the Logitech drivers. |
-| `lh_features/`, `qmakecache/`, `.qmake.cache.in` | qmake helpers: shared build settings and optional features (shared libraries a project can pull in) defined in `lh_features/lh_*.pri`. |
+| `CMakeLists.txt`, `cmake/` | The CMake build: shared settings and the `lh_add_plugin()` helper (`cmake/LCDHost.cmake`); each directory has its own `CMakeLists.txt`. |
 | `layouts/` | Default layouts installed on first run. |
 | `packaging/` | Linux udev rules, desktop file and AppImage script (`linux/build-appimage.sh`), the Windows dependency script (`windows/fetch-deps.ps1`) and the release packaging used by the CI. |
 | `tests/` | Smoke test, HID unit tests and simulated Logitech devices (`hid/`), driver installer test and test layouts for individual plugins. |
@@ -98,8 +98,9 @@ The easiest starting point is an existing small plugin:
 - `plugins/LH_Decor`: minimal layout classes built on `LH_QtInstance`.
 - `plugins/LH_VirtualLCD`: a minimal output device built on `LH_QtDevice`.
 
-A plugin is a qmake `lib` project that includes `plugins/Plugins.pri`,
-defines `__lcdhostplugin_xml` (see `lh_plugin.h`) and uses `LH_PLUGIN()` and
+A plugin is a shared library declared with `lh_add_plugin()` in its own
+`CMakeLists.txt` and listed in `plugins/CMakeLists.txt`. It defines
+`__lcdhostplugin_xml` (see `lh_plugin.h`) and uses `LH_PLUGIN()` and
 `LH_PLUGIN_CLASS()` from the Qt helper classes.
 
 ## Layout files

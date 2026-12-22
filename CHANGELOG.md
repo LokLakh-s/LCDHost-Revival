@@ -63,11 +63,16 @@ Versions up to 0.0.38 were released by the original author; see the
 - Windows 10 or later is required, as for Qt 6. The network counters come
   from the IP Helper API (64-bit counters) instead of the Windows XP era
   TDI and NDIS queries; "All available" counts the hardware adapters.
+- LCDHost builds with CMake instead of qmake (see the README). The CI treats
+  compiler warnings as errors, on Linux and Windows.
 
 ### Removed
 
 - The OpenGL rendering path, written for Qt classes that Qt 6 no longer has
   and disabled at build time since the original project.
+- The qmake project files, and the DataViewer test program with the test
+  layouts that read its memory: it was left out of the build and no longer
+  compiled.
 
 ## [0.4.0] - 2026-12-22
 

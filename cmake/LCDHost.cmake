@@ -17,7 +17,7 @@ add_compile_definitions(CHANGESET="unknown" REVISION=0)
 if(WIN32)
     # Windows 10 or later, as Qt 6 requires.
     add_compile_definitions(WINVER=0x0A00 _WIN32_WINNT=0x0A00)
-    # As qmake set them: the Win32 API in its wide character form.
+    # The Win32 API in its wide character form.
     add_compile_definitions(UNICODE _UNICODE)
     if(MSVC)
         add_compile_definitions(_CRT_SECURE_NO_WARNINGS _ENABLE_EXTENDED_ALIGNED_STORAGE)
@@ -51,9 +51,9 @@ function(lh_copy_dll file)
 endfunction()
 
 # lh_add_library(<target> <sources>...)
-# A shared library in LCDHost.app/bin. VERSION and SOVERSION give the file
-# names qmake gave (libLH_Text.so.1.0.0 on Linux): LCDHost stores the
-# settings of a plugin under the name of its file.
+# A shared library in LCDHost.app/bin. VERSION and SOVERSION keep the file
+# names of earlier releases (libLH_Text.so.1.0.0 on Linux): LCDHost stores
+# the settings of a plugin under the name of its file.
 function(lh_add_library target)
     add_library(${target} SHARED ${ARGN})
     set_target_properties(${target} PROPERTIES VERSION 1.0.0 SOVERSION 1)

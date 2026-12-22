@@ -57,11 +57,13 @@ On first start:
 
 Requirements: Qt **6.8 or later** (the CI uses 6.11) with the `qtwebengine`,
 `qtwebchannel` and `qtpositioning` modules for the WebKit plugin, a C++17
-compiler, [libusb](https://libusb.info/) 1.0 and
+compiler, CMake 3.21 or later, [Ninja](https://ninja-build.org/),
+[libusb](https://libusb.info/) 1.0 and
 [hidapi](https://github.com/libusb/hidapi). Install Qt with the
 [Qt online installer](https://www.qt.io/download-qt-installer-oss) or
 [aqtinstall](https://github.com/miurahr/aqtinstall), and put its `bin`
-directory in your `PATH`.
+directory in your `PATH` (or pass its folder to CMake with
+`-DCMAKE_PREFIX_PATH=<Qt folder>`).
 
 ### Linux
 
@@ -69,15 +71,14 @@ libusb and hidapi come from the distribution and are found with
 `pkg-config` (`libusb-1.0` and `hidapi-hidraw`).
 
 ```sh
-sudo apt-get install build-essential pkg-config libusb-1.0-0-dev libhidapi-dev libgl1-mesa-dev libxkbcommon-dev
-mkdir build && cd build
-qmake ../LCDHost.pro -r
-make -j"$(nproc)"
-cp -r ../layouts LCDHost.app/
-./LCDHost.app/bin/LCDHost
+sudo apt-get install build-essential cmake ninja-build pkg-config libusb-1.0-0-dev libhidapi-dev libgl1-mesa-dev libxkbcommon-dev
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+cp -r layouts build/LCDHost.app/
+build/LCDHost.app/bin/LCDHost
 ```
 
-`packaging/linux/build-appimage.sh LCDHost.app <version> <output dir>` then
+`packaging/linux/build-appimage.sh build/LCDHost.app <version> <output dir>` then
 builds an AppImage (it downloads linuxdeploy at a pinned version, and needs
 the `qtserialport` Qt module and the `file` command).
 
@@ -98,15 +99,14 @@ pwsh packaging\windows\fetch-deps.ps1 -Destination C:\lcdhost-deps
 It prints four variables: set the environment variables `LIBUSB_DIR`,
 `HIDAPI_DIR`, `LIBWDI_DIR` and `TAGLIB_DIR` to these values. Without `LIBWDI_DIR`, everything
 except the G19 driver installer (`LCDHostDriverSetup.exe`) is built. Then,
-from an "x64 Native Tools" command prompt:
+from an "x64 Native Tools" command prompt (it has CMake and Ninja):
 
 ```bat
-mkdir build && cd build
-qmake ..\LCDHost.pro -r
-nmake
-windeployqt --release --no-translations LCDHost.app\bin\LCDHost.exe
-windeployqt --release --no-translations LCDHost.app\bin\WebKitServer.exe
-xcopy /E /I ..\layouts LCDHost.app\layouts
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
+cmake --build build
+windeployqt --release --no-translations build\LCDHost.app\bin\LCDHost.exe
+windeployqt --release --no-translations build\LCDHost.app\bin\WebKitServer.exe
+xcopy /E /I layouts build\LCDHost.app\layouts
 ```
 
 The `LgLcdMan` plugin, which drives the LCDs through Logitech Gaming
@@ -119,13 +119,16 @@ and the x64 `lglcd.lib` of your copy of the SDK; otherwise it is skipped.
 `tests/smoke/run.sh` starts LCDHost headless with the default layout and
 checks that it does not crash and that the core plugins and the Logitech
 drivers load. `tests/hid/run-fake-devices.sh` runs it with simulated Logitech
-HID devices (a fake hidapi) and checks what the drivers do with them, and
-`tests/hid/tst_hid.pro` holds unit tests of the HID report parsing (Linux):
+HID devices (a fake hidapi) and checks what the drivers do with them. The
+unit tests (HID report parsing, RSS parser, HWiNFO reader, DataViewer
+addresses, WebKitServer rendering) are built with `-DLH_BUILD_TESTS=ON` and
+run by `ctest`:
 
 ```sh
 tests/smoke/run.sh build/LCDHost.app/bin 20
 tests/hid/run-fake-devices.sh build/LCDHost.app/bin 15
-mkdir build-tests && cd build-tests && qmake ../tests/hid/tst_hid.pro && make && ./tst_hid
+cmake -S . -B build -DLH_BUILD_TESTS=ON && cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
 ## Documentation
