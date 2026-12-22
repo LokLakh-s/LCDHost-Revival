@@ -39,6 +39,9 @@ Versions up to 0.0.38 were released by the original author; see the
   enter it in **VLC Password** in the player settings (it stays on your
   computer). A refused password or another HTTP error no longer counts as
   VLC answering.
+- Windows error messages of Now Playing, DriveStats and LCore Reboot no
+  longer risk overflowing their buffer (its size was given in bytes instead
+  of characters).
 
 ### Changed
 

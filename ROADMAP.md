@@ -74,7 +74,11 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   interface has not changed).
 - ✅ **DataViewer**: support 64-bit processes (and 32-bit ones from the 64-bit
   LCDHost).
-- ⬜ Re-check Mailcount and DriveStats on current Windows versions.
+- ✅ Re-check Mailcount and DriveStats on current Windows versions (code
+  review): DriveStats reads `IOCTL_DISK_PERFORMANCE`, whose counters are
+  always on since Windows Vista; Mailcount reads `SHGetUnreadMailCount`,
+  which only counts the mail programs that report to Windows. Both still
+  need a tester.
 
 ## Phase 3: A free driver for Logitech LCDs
 

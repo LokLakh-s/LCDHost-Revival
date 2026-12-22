@@ -254,7 +254,7 @@ QString LH_QtPlugin_LCoreReboot::getLastErrorMessage()
     wchar_t errBuf[256];
 
     dwError = GetLastError();
-    FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, dwError, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)errBuf, sizeof(errBuf),NULL);
+    FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, dwError, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)errBuf, DWORD(sizeof(errBuf)/sizeof(errBuf[0])),NULL);
 
     return QString("Err Code: %1 - %2").arg(dwError).arg(QString::fromWCharArray(errBuf));
 #endif
