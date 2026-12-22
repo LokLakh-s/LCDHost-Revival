@@ -137,8 +137,9 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
 - ✅ An optional, safe update notifier: check GitHub releases over HTTPS and
   tell the user, never download or run code automatically (offered in the
   welcome window, setting in the System tab).
-- ⬜ Automated tests for layout loading and saving, setup items and plugin
-  loading.
+- ✅ Automated tests for layout loading and saving, setup items and plugin
+  loading: the CI loads and saves every bundled and test layout twice, with
+  all plugins, and checks that no setting is lost or changed.
 - ✅ Ask for confirmation before a layout launches a program (Cursor plugin
   actions).
 - ⬜ User documentation: layout editor guide, plugin reference.
