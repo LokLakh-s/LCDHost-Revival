@@ -50,9 +50,12 @@ bool LH_MonitoringSource_CoreTemp::doUpdate()
                 temp_.units = (ctmemory->ucFahrenheit? QLatin1String("\260F") : QLatin1String("\260C"));
                 toTj_.units = temp_.units +  " to TjMax";
 
-                updateFromArray("Core Temperature", "Core", ctmemory->uiCoreCnt, ctmemory->fTemp  , (ctmemory->ucDeltaToTjMax? toTj_ : temp_));
-                updateFromArray("Core Load"       , "Core", ctmemory->uiCoreCnt, ctmemory->uiLoad , perc_);
-                updateFromArray("CPU TjMax"       , "CPU" , ctmemory->uiCPUCnt , ctmemory->uiTjMax, temp_);
+                // The arrays hold at most 256 cores and 128 processors.
+                const int cores = int(qMin(ctmemory->uiCoreCnt, 256u));
+                const int cpus = int(qMin(ctmemory->uiCPUCnt, 128u));
+                updateFromArray("Core Temperature", "Core", cores, ctmemory->fTemp  , (ctmemory->ucDeltaToTjMax? toTj_ : temp_));
+                updateFromArray("Core Load"       , "Core", cores, ctmemory->uiLoad , perc_);
+                updateFromArray("CPU TjMax"       , "CPU" , cpus , ctmemory->uiTjMax, temp_);
 
                 updateValue("CPU Count","","CPU Count",ctmemory->uiCPUCnt);
                 updateValue("Core Count","","Core Count",ctmemory->uiCoreCnt);

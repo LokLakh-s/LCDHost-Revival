@@ -44,17 +44,17 @@ bool LH_MonitoringSource_GPUZ::doUpdate()
                 for(int i=0; i<MAX_RECORDS; i++)
                 {
                     GPUZ_SENSOR_RECORD sensor = gpuzMemory->sensors[i];
-                    QString name = QString::fromWCharArray(sensor.name);
+                    QString name = QString::fromWCharArray(sensor.name, int(wcsnlen(sensor.name, 256)));
                     if(name=="")
                         break;
                     else
                     {
-                        QString units = QString::fromWCharArray(sensor.unit);
+                        QString units = QString::fromWCharArray(sensor.unit, int(wcsnlen(sensor.unit, 8)));
                         if(units=="%%") units = "%";
                         qreal value = sensor.value;
 
                         SensorDefinition def = SensorDefinition(units);
-                        if(units=="%%")
+                        if(units=="%")
                         {
                             minmax _tmp = { {true, 0}, {true, 100} };
                             def.limits = _tmp;

@@ -55,6 +55,10 @@ jobs:
       - name: RSS and Atom parser tests
         run: mkdir build-rss && cd build-rss && qmake ../tests/rss/tst_rss.pro && make -j"$(nproc)" && ./tst_rss
 
+      # The reader of the Monitoring plugin, which is Windows only.
+      - name: HWiNFO shared memory reader tests
+        run: mkdir build-hwinfo && cd build-hwinfo && qmake ../tests/hwinfo/tst_hwinfo.pro && make -j"$(nproc)" && ./tst_hwinfo
+
       # Starts the built WebKitServer headless and checks the pages it draws.
       - name: WebKitServer rendering test
         timeout-minutes: 10

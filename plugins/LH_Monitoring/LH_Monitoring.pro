@@ -26,6 +26,7 @@ MONSOURCES_HEADERS += \
     Sources/LH_MonitoringSource_CoreTemp.h \
     Sources/LH_MonitoringSource_GPUZ.h \
     Sources/LH_MonitoringSource_HWiNFO.h \
+    Sources/LH_HWiNFOReader.h \
     Sources/LH_MonitoringSource_SpeedFan.h
 
 MONSOURCES_SOURCES += \
@@ -34,6 +35,7 @@ MONSOURCES_SOURCES += \
     Sources/LH_MonitoringSource_CoreTemp.cpp \
     Sources/LH_MonitoringSource_GPUZ.cpp \
     Sources/LH_MonitoringSource_HWiNFO.cpp \
+    Sources/LH_HWiNFOReader.cpp \
     Sources/LH_MonitoringSource_SpeedFan.cpp
 
 HEADERS += \

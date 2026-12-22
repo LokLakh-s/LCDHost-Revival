@@ -44,7 +44,11 @@ bool LH_MonitoringSource_Aida64::doUpdate()
     {
         char* aidaData = (char*)MapViewOfFile(filemap, FILE_MAP_READ, 0, 0, 0);
         if (aidaData) {
-            aidaXml_.setContent(QString("<data>%1</data>").arg(QString(aidaData)));
+            // The text ends with a zero, or with the mapped area.
+            MEMORY_BASIC_INFORMATION info;
+            const size_t size = VirtualQuery(aidaData, &info, sizeof(info)) ? info.RegionSize : 0;
+            const QString text = QString::fromUtf8(aidaData, qsizetype(qstrnlen(aidaData, size)));
+            aidaXml_.setContent(QString("<data>%1</data>").arg(text));
 
             QRegularExpression rx = QRegularExpression("([^0-9]*)([0-9]+#?\\s?)(.*)");
             QRegularExpressionMatch rxMatch;
@@ -91,6 +95,16 @@ bool LH_MonitoringSource_Aida64::doUpdate()
                         {
                             typeName = "Voltage Values";
                             units="V";
+                        }
+                        if(typeName=="pwr")
+                        {
+                            typeName = "Power Values";
+                            units="W";
+                        }
+                        if(typeName=="curr")
+                        {
+                            typeName = "Current Values";
+                            units="A";
                         }
 
                         bool ok;

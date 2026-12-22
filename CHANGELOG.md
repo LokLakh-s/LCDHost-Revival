@@ -19,6 +19,17 @@ Versions up to 0.0.38 were released by the original author; see the
 - TeamSpeak: replies split across network packets, or mixed with
   notifications, are read correctly; joining a server is noticed at once, and
   the plugin reconnects right away when its connection is closed.
+- Monitoring: HWiNFO 5 and later are read again, through their current
+  shared memory interface; enable **Shared Memory Support** in the settings
+  of HWiNFO (the free version turns it off after 12 hours). Sensors and
+  readings have the names shown in HWiNFO, translated or renamed. Older
+  versions of HWiNFO still work. A CI test checks the reader.
+- Monitoring: AIDA64 power and current values appear as "Power Values" (W)
+  and "Current Values" (A), and GPU-Z percentages have their 0 to 100 range
+  again.
+- Monitoring: the shared memory of AIDA64, MSI Afterburner, GPU-Z and
+  CoreTemp is read within its bounds, so that an unexpected layout can no
+  longer make LCDHost read past it.
 
 ## [0.4.0] - 2026-12-22
 

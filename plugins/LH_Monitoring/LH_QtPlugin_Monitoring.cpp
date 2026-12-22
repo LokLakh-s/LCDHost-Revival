@@ -94,7 +94,8 @@ char __lcdhostplugin_xml[] =
 "<td align='right'>(Free)</td>"
 "</tr>"
 "<tr>"
-"<td colspan='3'>HWiNFO32 or HWiNFO64 monitors sensors on the motherboard, graphics cards, disk drives and more.<hr/></td>"
+"<td colspan='3'>HWiNFO monitors sensors on the motherboard, graphics cards, disk drives and more.<br /><br />"
+"<i>N.B. This plugin reads the data through Shared Memory: enable <b>Shared Memory Support</b> in the settings of HWiNFO (General / User Interface). The free version turns it off after 12 hours.</i><hr/></td>"
 "</tr>"
 
 "<tr>"

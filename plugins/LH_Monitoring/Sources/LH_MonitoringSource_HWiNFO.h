@@ -25,7 +25,12 @@
 
 class LH_MonitoringSource_HWiNFO : public LH_MonitoringSource
 {
+    bool warned_ = false;
+
     void updateReadingListValues(QString SensorName, QString TypeName, HWiNFO_SENSORS_READING_LIST* items, int length, bool aggregate = false);
+    void updateReading(const QString &typeName, const QString &sensorName, const QString &label, const QString &unit, double value);
+    bool updateFromSM2();
+    bool updateFromLegacy();
 
 protected:
     bool doUpdate();

@@ -40,8 +40,18 @@ bool LH_MonitoringSource_Afterburner::doUpdate()
 
         if (MAHMHeader)
         {
+            // Entries must lie inside the mapped area; older versions have
+            // shorter entries (dwEntrySize), newer ones longer.
+            MEMORY_BASIC_INFORMATION info;
+            const quint64 size = VirtualQuery(MAHMHeader, &info, sizeof(info)) ? info.RegionSize : 0;
+            const bool valid = size >= sizeof(MAHM_SHARED_MEMORY_HEADER) &&
+                    MAHMHeader->dwSignature == 0x4D41484D && // 'MAHM'
+                    MAHMHeader->dwEntrySize >= sizeof(MAHM_SHARED_MEMORY_ENTRY) &&
+                    quint64(MAHMHeader->dwHeaderSize) + quint64(MAHMHeader->dwNumEntries) * MAHMHeader->dwEntrySize <= size;
             if (MAHMHeader->dwSignature == 0xDEAD)
                 qDebug() << "LH_MonitoringSource_Afterburner: Shared memory has been terminated; try again later.";
+            else if (!valid)
+                qDebug() << "LH_MonitoringSource_Afterburner: Shared memory has an unexpected layout.";
             else
             {
                 QRegularExpression rx = QRegularExpression("([^0-9]*)([0-9]+)(.*)");
@@ -49,10 +59,10 @@ bool LH_MonitoringSource_Afterburner::doUpdate()
                 for (uint i=0; i<MAHMHeader->dwNumEntries; i++)
                 {
                     MAHM_SHARED_MEMORY_ENTRY* MAHMMemory = (MAHM_SHARED_MEMORY_ENTRY*)((uchar*)MAHMHeader + MAHMHeader->dwHeaderSize + i * MAHMHeader->dwEntrySize);
-                    QString sensorName = QString(MAHMMemory->szSrcName);
+                    QString sensorName = QString::fromLocal8Bit(MAHMMemory->szSrcName, qsizetype(qstrnlen(MAHMMemory->szSrcName, MAX_PATH)));
                     QString sensorGroup = ((rxMatch = rx.match(reverse(sensorName))).hasMatch()? reverse(rxMatch.captured(3)) + reverse(rxMatch.captured(1)) : sensorName);
 
-                    SensorDefinition def = SensorDefinition( QString(MAHMMemory->szSrcUnits), MAHMMemory->minLimit, MAHMMemory->maxLimit );
+                    SensorDefinition def = SensorDefinition( QString::fromLocal8Bit(MAHMMemory->szSrcUnits, qsizetype(qstrnlen(MAHMMemory->szSrcUnits, MAX_PATH))), MAHMMemory->minLimit, MAHMMemory->maxLimit );
                     updateValue(sensorGroup,"",sensorName,(qreal)MAHMMemory->data, def);
                 }
                 foreach(SensorType type, sensors_)

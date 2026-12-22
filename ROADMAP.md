@@ -66,9 +66,10 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   6, which replaced ClientQuery with the Remote Apps API (JSON over a local
   WebSocket, port 5899 by default, and LCDHost must be approved in the
   client).
-- ⬜ **Monitoring**: support the current HWiNFO shared memory interface
+- ✅ **Monitoring**: support the current HWiNFO shared memory interface
   (`HWiNFO_SENS_SM2`) and re-check the other sources (AIDA64, MSI Afterburner,
-  CoreTemp, GPU-Z, SpeedFan).
+  CoreTemp, GPU-Z, SpeedFan; SpeedFan is no longer developed and its
+  interface has not changed).
 - ⬜ **DataViewer**: support 64-bit processes.
 - ⬜ Re-check Mailcount and DriveStats on current Windows versions.
 
