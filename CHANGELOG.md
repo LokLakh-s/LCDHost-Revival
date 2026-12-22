@@ -20,6 +20,11 @@ Versions up to 0.0.38 were released by the original author; see the
   newer version is out, with a link to its page. It never downloads or runs
   anything. The welcome window offers it on first start (ticked), and the
   System tab turns it on or off.
+- The interface in French, German and Spanish, chosen from the language of
+  the system (English otherwise). These translations were written by AI and
+  await review by native speakers; see
+  [docs/TRANSLATING.md](docs/TRANSLATING.md) to correct them or add a
+  language. Plugin settings stay in English.
 
 ### Fixed
 
@@ -81,6 +86,8 @@ Versions up to 0.0.38 were released by the original author; see the
   bundled and test layout loads and saves without losing anything.
 - Windows: the C++ runtime is included next to LCDHost, so
   `vc_redist.x64.exe` no longer has to be run (it is no longer included).
+- The CPU load and network rates of the System tab use the decimal mark of
+  the system's language.
 
 ### Removed
 

@@ -50,6 +50,7 @@
 
 #include <QCryptographicHash>
 #include <QDirIterator>
+#include <QLocale>
 
 #include "LCDHost.h"
 #include "../lh_logger/LH_Logger.h"
@@ -82,8 +83,8 @@
 #include "AppAboutDialog.h"
 #include "AppWelcomeDialog.h"
 #include "PluginInfo.h"
-#include "AppRawInputDialog.h"
 #include "AppUpdateCheck.h"
+#include "AppRawInputDialog.h"
 #include "AppPluginItemDelegate.h"
 #include "EventAppStartup.h"
 
@@ -129,13 +130,13 @@ MainWindow::MainWindow(QWidget * parent, Qt::WindowFlags flags)
 {
   ui->setupUi(this);
   testSaveLayoutTo_ = qEnvironmentVariable("LCDHOST_TEST_SAVE_LAYOUT");
-  instTree_ = new AppInstanceTree(this);
   updateCheck_ = new AppUpdateCheck(this);
   updateTimer_ = new QTimer(this);
   updateTimer_->setInterval(3600 * 1000);
   connect(updateTimer_, &QTimer::timeout, updateCheck_, &AppUpdateCheck::checkIfDue);
   connect(updateCheck_, &AppUpdateCheck::updateAvailable, this, &MainWindow::updateAvailable);
   ui->checkUpdates->setChecked(AppUpdateCheck::enabled());
+  instTree_ = new AppInstanceTree(this);
   classTree_ = new AppClassTree(this);
   scene_ = new AppGraphicsScene(this);
   connect(ui->layoutView, SIGNAL(zoom(int)),
@@ -187,8 +188,8 @@ bool MainWindow::systrayStartup()
     systray_->setContextMenu(systraymenu_);
     connect( systray_, SIGNAL(activated(QSystemTrayIcon::ActivationReason)),
              this, SLOT(systrayActivated(QSystemTrayIcon::ActivationReason)) );
-    systray_->show();
     connect(systray_, &QSystemTrayIcon::messageClicked, this, &MainWindow::openUpdatePage);
+    systray_->show();
   }
 
   if (!hasSystray()) {
@@ -413,7 +414,7 @@ void MainWindow::init()
   QDir layoutDir( layoutPath );
   layoutDir.mkpath( layoutPath );
 
-  setWindowTitle( "<new layout>[*] - LCDHost" );
+  setWindowTitle( tr("<new layout>") + "[*] - LCDHost" );
 
   ui->pluginList->setItemDelegate( new AppPluginItemDelegate( ui->pluginList ) );
   connect( ui->pluginList, SIGNAL(itemSelectionChanged()), this, SLOT(refreshPluginDetails()) );
@@ -1103,7 +1104,7 @@ void MainWindow::closeEvent( QCloseEvent * event )
   {
     if( systrayWarning_ || QMessageBox::information(this,tr("Notice"),
                                                     tr("LCDHost will keep running in the system notification area.\n"
-                                                       "To show the main window again, click it's icon there.\n"
+                                                       "To show the main window again, click its icon there.\n"
                                                        "To exit the application, select Exit from the File menu."),
                                                     QMessageBox::Ok | QMessageBox::Cancel ) == QMessageBox::Ok )
     {
@@ -1793,6 +1794,8 @@ void MainWindow::run() {
         settings.endGroup();
         settings.endGroup();
       }
+      // The welcome dialog asks whether to check for new versions: the
+      // checks wait for its answer.
       if(!dontShowWelcome_)
         connect(new AppWelcomeDialog(this), &QObject::destroyed, this, &MainWindow::startUpdateChecks);
       else
@@ -1977,9 +1980,6 @@ static bool checkTime( int rate, QDateTime& now, QDateTime& next )
   return retv;
 }
 
-// Test hook of tests/layouts/run.sh. With LCDHOST_TEST_SAVE_LAYOUT set to a
-// file, LCDHost saves the loaded layout there and quits, once every instance
-// of an available class has its plugin object and the plugins had 2 s to
 void MainWindow::startUpdateChecks()
 {
   ui->checkUpdates->setChecked(AppUpdateCheck::enabled());
@@ -2019,6 +2019,9 @@ void MainWindow::openUpdatePage()
     QDesktopServices::openUrl(QUrl(updatePage_));
 }
 
+// Test hook of tests/layouts/run.sh. With LCDHOST_TEST_SAVE_LAYOUT set to a
+// file, LCDHost saves the loaded layout there and quits, once every instance
+// of an available class has its plugin object and the plugins had 2 s to
 // send their setup items (or after 30 s, listing the instances still
 // waiting). <file>.items describes, for tests/layouts/compare.py, each
 // instance (by its id in the layout): whether its class is available and it
@@ -2132,19 +2135,19 @@ void MainWindow::setNextTimer()
     app_state_->updateSecond();
 
     ui->cpuCount->setText( QString::number( app_state_->cpuEngine().count() ));
+    // Loads are in hundredths of a percent; the locale picks the decimal mark.
+    const QLocale locale;
     ui->cpuAverageLoad->setText(
-          QString("%1.%2%").arg(app_state_->cpu_load()/100).arg(app_state_->cpu_load()%100,2,10,QLatin1Char('0'))
-          );
+          tr("%1%").arg(locale.toString(app_state_->cpu_load() / 100.0, 'f', 2)));
     ui->cpuSelfUsage->setText(
-          tr("%1.%2% (%3.%4% avg)")
-          .arg(app_state_->cpu_self_now()/100).arg(app_state_->cpu_self_now()%100,2,10,QLatin1Char('0'))
-          .arg(app_state_->cpu_self_avg()/100).arg(app_state_->cpu_self_avg()%100,2,10,QLatin1Char('0'))
-          );
+          tr("%1% (%2% avg)")
+          .arg(locale.toString(app_state_->cpu_self_now() / 100.0, 'f', 2),
+               locale.toString(app_state_->cpu_self_avg() / 100.0, 'f', 2)));
 
     in = app_state_->net_cur_in() * 80 / (1024*1024);
     out = app_state_->net_cur_out() * 80 / (1024*1024);
-    ui->netInbound->setText( QString("%1.%2 Mbit/s").arg( in/10 ).arg( in%10 ) );
-    ui->netOutbound->setText( QString("%1.%2 Mbit/s").arg( out/10 ).arg( out%10 ) );
+    ui->netInbound->setText(tr("%1 Mbit/s").arg(locale.toString(in / 10.0, 'f', 1)));
+    ui->netOutbound->setText(tr("%1 Mbit/s").arg(locale.toString(out / 10.0, 'f', 1)));
 
     in = app_state_->net_cur_in() * 8 / 1024;
     out = app_state_->net_cur_out() * 8 / 1024;
@@ -2249,7 +2252,7 @@ void MainWindow::on_actionNew_triggered()
 {
   if( cancelIfModified() ) return;
   clearLayout();
-  setWindowTitle( "unnamed[*] - LCDHost" );
+  setWindowTitle( tr("unnamed") + "[*] - LCDHost" );
   layoutName = "unnamed.xml";
   return;
 }
@@ -2530,7 +2533,7 @@ void MainWindow::refreshInputDeviceDetails( QModelIndex index )
     ui->inputDeviceName->setText( dev.name() );
     ui->inputDeviceType->setText( dev.typeName() );
     ui->inputDeviceId->setText( dev.devid() );
-    ui->inputDeviceError->setText( dev.error().isEmpty() ? tr("None") : dev.error() );
+    ui->inputDeviceError->setText( dev.error().isEmpty() ? tr("None", "no error") : dev.error() );
     ui->inputDeviceButtonsCount->setText( QString::number(dev.buttonCount()) );
     ui->inputDeviceValuesCount->setText( QString::number(dev.valueCount()) );
   }

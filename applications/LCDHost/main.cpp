@@ -23,9 +23,12 @@
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
+#include <QLibraryInfo>
+#include <QLocale>
 #include <QSettings>
 #include <QScopedPointer>
 #include <QSystemTrayIcon>
+#include <QTranslator>
 
 #ifdef Q_OS_WIN
 # include <windows.h>
@@ -81,6 +84,19 @@ int main(int argc, char *argv[])
     QCoreApplication::setOrganizationDomain("linkdata.se");
     QCoreApplication::setApplicationName("LCDHost");
     QCoreApplication::setApplicationVersion(VERSION);
+
+    // The interface in the language of the system, when LCDHost has it:
+    // Qt's own texts (standard buttons and dialogs) from the qt_<lang>.qm
+    // catalog, next to the Qt libraries or in the translations folder that
+    // windeployqt fills, then LCDHost's (the plugins have their own texts).
+    QTranslator *qt_translator = new QTranslator(&app);
+    if (qt_translator->load(QLocale(), "qt", "_", QLibraryInfo::path(QLibraryInfo::TranslationsPath)) ||
+        qt_translator->load(QLocale(), "qt", "_", QCoreApplication::applicationDirPath() + "/translations"))
+        app.installTranslator(qt_translator);
+    QTranslator *translator = new QTranslator(&app);
+    if (translator->load(QLocale(), "lcdhost", "_", ":/i18n"))
+        app.installTranslator(translator);
+
     int retv = 0;
     QString layoutfile;
     bool start_hidden = false;

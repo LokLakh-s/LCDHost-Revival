@@ -26,24 +26,13 @@ AppAboutDialog::AppAboutDialog( QWidget *parent, Qt::WindowFlags f ) : QDialog( 
     label->setOpenExternalLinks(true);
 
     label->setText(
-            tr("LCDHost version %1 ("
-#if defined(Q_OS_WIN)
-                "win"
-#elif defined(Q_OS_MAC)
-                "mac"
-#elif defined(Q_OS_LINUX)
-                "lin"
-#else
-                "xxx"
-#endif
-               "%2) changeset %3:%4<br>"
+            tr("LCDHost version %1 (%2 bits)<br>"
                "Copyright &copy;2009-2016 Johan Lindh (Link Data Stockholm) and contributors<br>"
-               "Source code, help and bug reports: <a href=\"https://github.com/LokLakh-s/LCDHost-Revival\">github.com/LokLakh-s/LCDHost-Revival</a><br>"
-               )
+               "Source code, help and bug reports: %3")
             .arg(VERSION)
             .arg(QSysInfo::WordSize)
-            .arg(REVISION)
-            .arg(CHANGESET)
+            .arg(QStringLiteral("<a href=\"https://github.com/LokLakh-s/LCDHost-Revival\">"
+                                "github.com/LokLakh-s/LCDHost-Revival</a>"))
             );
 
     hbox->addWidget( icon );

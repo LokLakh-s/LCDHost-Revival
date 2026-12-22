@@ -77,7 +77,7 @@ QString PluginInfo::readXML(const QByteArray &contents )
     if( xmlpos < 0 )
         return tr("no XML start tag");
     if( starttagpos - xmlpos > 256 )
-        return tr("unresonably large XML start tag");
+        return tr("unreasonably large XML start tag");
 
     xmllen = endtagpos - xmlpos + (int) qstrlen(lcdhostpluginendtag);
 

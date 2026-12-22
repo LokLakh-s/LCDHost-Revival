@@ -77,3 +77,18 @@ target_compile_definitions(LCDHost PRIVATE VERSION="${PROJECT_VERSION}")
 # The plugin API headers only: LCDHost talks to plugins through lh_plugin.h.
 target_include_directories(LCDHost PRIVATE "${PROJECT_SOURCE_DIR}/linkdata/lh_api5plugin")
 target_link_libraries(LCDHost PRIVATE lh_hid Qt6::Core Qt6::Gui Qt6::Widgets Qt6::Network)
+
+# Translations of the interface (docs/TRANSLATING.md), compiled into the
+# executable under :/i18n, where main.cpp looks for the language of the
+# system. The update_translations target refreshes the .ts files from every
+# source of the folder, so the texts of the other platforms stay in them.
+find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
+file(GLOB lcdhost_tr_sources CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp ${CMAKE_CURRENT_SOURCE_DIR}/*.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/*.ui)
+qt_add_translations(LCDHost
+    TS_FILES translations/lcdhost_de.ts translations/lcdhost_es.ts translations/lcdhost_fr.ts
+    SOURCES ${lcdhost_tr_sources}
+    RESOURCE_PREFIX /i18n
+    NO_GENERATE_PLURALS_TS_FILE
+    LUPDATE_OPTIONS -locations none -no-obsolete)

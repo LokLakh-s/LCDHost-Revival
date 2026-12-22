@@ -144,7 +144,7 @@ jobs:
       - name: Bundle Qt runtime and layouts
         shell: cmd
         run: |
-          windeployqt --release --no-translations build\LCDHost.app\bin\LCDHost.exe
+          windeployqt --release --translations de,es,fr build\LCDHost.app\bin\LCDHost.exe
           windeployqt --release --no-translations build\LCDHost.app\bin\WebKitServer.exe
           xcopy /E /I /Y layouts build\LCDHost.app\layouts
           del /Q build\LCDHost.app\bin\*.lib build\LCDHost.app\bin\*.exp

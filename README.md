@@ -109,7 +109,7 @@ from an "x64 Native Tools" command prompt (it has CMake and Ninja):
 ```bat
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl
 cmake --build build
-windeployqt --release --no-translations build\LCDHost.app\bin\LCDHost.exe
+windeployqt --release --translations de,es,fr build\LCDHost.app\bin\LCDHost.exe
 windeployqt --release --no-translations build\LCDHost.app\bin\WebKitServer.exe
 xcopy /E /I layouts build\LCDHost.app\layouts
 ```
@@ -142,6 +142,8 @@ ctest --test-dir build --output-on-failure
   supported device and operating system.
 - [Architecture overview](docs/ARCHITECTURE.md): how the host, plugins,
   layouts and devices fit together.
+- [Translating](docs/TRANSLATING.md): fixing a translation or adding a
+  language.
 - [Contributing](CONTRIBUTING.md): how to report bugs, propose changes and
   submit pull requests.
 - [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md).

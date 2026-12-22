@@ -24,6 +24,8 @@
 
 class AppAboutDialog : public QDialog
 {
+    Q_OBJECT
+
 public:
     AppAboutDialog( QWidget *parent = 0, Qt::WindowFlags f = Qt::WindowFlags() );
 

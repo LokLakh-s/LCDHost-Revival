@@ -32,18 +32,15 @@
 
 QString RawInputDevice::typeName() const
 {
-    QString s;
-
-    if( virtual_ ) s.append(QObject::tr("Virtual "));
+    // Whole phrases, so translations can agree in word order and gender.
     switch( type_ )
     {
-    case Mouse: s.append(QObject::tr("Mouse")); break;
-    case Keyboard: s.append(QObject::tr("Keyboard")); break;
-    case Joystick: s.append(QObject::tr("Joystick")); break;
-    case Other: s.append(QObject::tr("Device")); break;
+    case Mouse: return virtual_ ? QObject::tr("Virtual Mouse") : QObject::tr("Mouse");
+    case Keyboard: return virtual_ ? QObject::tr("Virtual Keyboard") : QObject::tr("Keyboard");
+    case Joystick: return virtual_ ? QObject::tr("Virtual Joystick") : QObject::tr("Joystick");
+    case Other: break;
     }
-
-    return s;
+    return virtual_ ? QObject::tr("Virtual Device") : QObject::tr("Device");
 }
 
 void RawInputDevice::broadcast( int item, int val, int flags )

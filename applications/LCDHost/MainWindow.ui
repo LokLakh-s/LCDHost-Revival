@@ -91,11 +91,7 @@
              <item row="2" column="0">
               <widget class="QLabel" name="label_42">
                <property name="toolTip">
-                <string>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'MS Shell Dlg 2'; font-size:7.8pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-size:8pt;&quot;&gt;This is how many times per second a plugin request for a rendering of it's contents is being processed.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                <string>How many times per second LCDHost renders what the plugins ask for.</string>
                </property>
                <property name="text">
                 <string>Renders / second</string>
@@ -112,11 +108,7 @@ p, li { white-space: pre-wrap; }
              <item row="3" column="0">
               <widget class="QLabel" name="label_43">
                <property name="toolTip">
-                <string>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'MS Shell Dlg 2'; font-size:7.8pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-size:8pt;&quot;&gt;This is how often the LCD device is being updated. The LCD will be updated whenever a plugin requests a render operation, but the framerate can be limited.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                <string>How often the LCD is updated: whenever a plugin asks for a render, up to the FPS limit.</string>
                </property>
                <property name="text">
                 <string>Frames / second</string>
@@ -779,7 +771,7 @@ p, li { white-space: pre-wrap; }
                   <item row="0" column="1">
                    <widget class="QLabel" name="NameValue">
                     <property name="text">
-                     <string>TextLabel</string>
+                     <string notr="true">TextLabel</string>
                     </property>
                    </widget>
                   </item>
@@ -793,7 +785,7 @@ p, li { white-space: pre-wrap; }
                   <item row="1" column="1">
                    <widget class="QLabel" name="FileValue">
                     <property name="text">
-                     <string>-</string>
+                     <string notr="true">-</string>
                     </property>
                    </widget>
                   </item>
@@ -807,7 +799,7 @@ p, li { white-space: pre-wrap; }
                   <item row="2" column="1">
                    <widget class="QLabel" name="AuthorValue">
                     <property name="text">
-                     <string>-</string>
+                     <string notr="true">-</string>
                     </property>
                    </widget>
                   </item>
@@ -821,7 +813,7 @@ p, li { white-space: pre-wrap; }
                   <item row="3" column="1">
                    <widget class="QLabel" name="HomepageValue">
                     <property name="text">
-                     <string>&lt;a href=&quot;http://localhost/&quot;&gt;URL&lt;/a&gt;</string>
+                     <string notr="true">&lt;a href=&quot;http://localhost/&quot;&gt;URL&lt;/a&gt;</string>
                     </property>
                     <property name="textFormat">
                      <enum>Qt::RichText</enum>
@@ -841,7 +833,7 @@ p, li { white-space: pre-wrap; }
                   <item row="4" column="1">
                    <widget class="QLabel" name="CrashCounter">
                     <property name="text">
-                     <string>0</string>
+                     <string notr="true">0</string>
                     </property>
                    </widget>
                   </item>
@@ -853,7 +845,7 @@ p, li { white-space: pre-wrap; }
                  <item>
                   <widget class="QLabel" name="VersionValue">
                    <property name="text">
-                    <string>-</string>
+                    <string notr="true">-</string>
                    </property>
                    <property name="alignment">
                     <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -939,7 +931,7 @@ p, li { white-space: pre-wrap; }
                     <item>
                      <widget class="QLabel" name="PluginComments">
                       <property name="text">
-                       <string>-</string>
+                       <string notr="true">-</string>
                       </property>
                       <property name="textFormat">
                        <enum>Qt::RichText</enum>
@@ -1076,7 +1068,7 @@ p, li { white-space: pre-wrap; }
                <item row="0" column="1">
                 <widget class="QLabel" name="outputDeviceName">
                  <property name="text">
-                  <string>-</string>
+                  <string notr="true">-</string>
                  </property>
                 </widget>
                </item>
@@ -1090,7 +1082,7 @@ p, li { white-space: pre-wrap; }
                <item row="1" column="1">
                 <widget class="QLabel" name="outputDeviceResolution">
                  <property name="text">
-                  <string>-</string>
+                  <string notr="true">-</string>
                  </property>
                 </widget>
                </item>
@@ -1104,7 +1096,7 @@ p, li { white-space: pre-wrap; }
                <item row="2" column="1">
                 <widget class="QLabel" name="outputDeviceButtons">
                  <property name="text">
-                  <string>-</string>
+                  <string notr="true">-</string>
                  </property>
                 </widget>
                </item>
@@ -1167,7 +1159,7 @@ p, li { white-space: pre-wrap; }
                 <item row="0" column="1">
                  <widget class="QLabel" name="outputDriverName">
                   <property name="text">
-                   <string>-</string>
+                   <string notr="true">-</string>
                   </property>
                  </widget>
                 </item>
@@ -1188,7 +1180,7 @@ p, li { white-space: pre-wrap; }
                 <item row="2" column="1">
                  <widget class="QLabel" name="outputDriverAuthor">
                   <property name="text">
-                   <string>-</string>
+                   <string notr="true">-</string>
                   </property>
                   <property name="wordWrap">
                    <bool>true</bool>
@@ -1208,7 +1200,7 @@ p, li { white-space: pre-wrap; }
                 <item row="3" column="1">
                  <widget class="QLabel" name="outputDriverHomepage">
                   <property name="text">
-                   <string>-</string>
+                   <string notr="true">-</string>
                   </property>
                   <property name="openExternalLinks">
                    <bool>true</bool>
@@ -1218,7 +1210,7 @@ p, li { white-space: pre-wrap; }
                 <item row="4" column="1">
                  <widget class="QLabel" name="outputDriverVerifyURL">
                   <property name="text">
-                   <string>-</string>
+                   <string notr="true">-</string>
                   </property>
                   <property name="openExternalLinks">
                    <bool>true</bool>
@@ -1252,7 +1244,7 @@ p, li { white-space: pre-wrap; }
                 <item row="6" column="1">
                  <widget class="QLabel" name="outputDriverDescription">
                   <property name="text">
-                   <string>-</string>
+                   <string notr="true">-</string>
                   </property>
                   <property name="wordWrap">
                    <bool>true</bool>
@@ -1272,7 +1264,7 @@ p, li { white-space: pre-wrap; }
                 <item row="1" column="1">
                  <widget class="QLabel" name="outputDriverFile">
                   <property name="text">
-                   <string>-</string>
+                   <string notr="true">-</string>
                   </property>
                  </widget>
                 </item>
@@ -1374,7 +1366,7 @@ p, li { white-space: pre-wrap; }
                     <item row="0" column="1">
                      <widget class="QLabel" name="inputDeviceName">
                       <property name="text">
-                       <string>-</string>
+                       <string notr="true">-</string>
                       </property>
                      </widget>
                     </item>
@@ -1388,7 +1380,7 @@ p, li { white-space: pre-wrap; }
                     <item row="1" column="1">
                      <widget class="QLabel" name="inputDeviceType">
                       <property name="text">
-                       <string>-</string>
+                       <string notr="true">-</string>
                       </property>
                      </widget>
                     </item>
@@ -1402,7 +1394,7 @@ p, li { white-space: pre-wrap; }
                     <item row="2" column="1">
                      <widget class="QLabel" name="inputDeviceId">
                       <property name="text">
-                       <string>-</string>
+                       <string notr="true">-</string>
                       </property>
                      </widget>
                     </item>
@@ -1416,7 +1408,7 @@ p, li { white-space: pre-wrap; }
                     <item row="3" column="1">
                      <widget class="QLabel" name="inputDeviceButtonsCount">
                       <property name="text">
-                       <string>0</string>
+                       <string notr="true">0</string>
                       </property>
                      </widget>
                     </item>
@@ -1430,7 +1422,7 @@ p, li { white-space: pre-wrap; }
                     <item row="4" column="1">
                      <widget class="QLabel" name="inputDeviceValuesCount">
                       <property name="text">
-                       <string>0</string>
+                       <string notr="true">0</string>
                       </property>
                      </widget>
                     </item>
@@ -1445,7 +1437,7 @@ p, li { white-space: pre-wrap; }
                        </font>
                       </property>
                       <property name="text">
-                       <string>To enable an input device, mark the checkbox to the left of it's name. Please note that enabling some input devices, mice in particular, will cause LCDHost to use noticably more CPU processing power when the device is sending events.</string>
+                       <string>To enable an input device, mark the checkbox to the left of its name. Please note that enabling some input devices, mice in particular, will cause LCDHost to use noticeably more CPU processing power when the device is sending events.</string>
                       </property>
                       <property name="wordWrap">
                        <bool>true</bool>
@@ -1621,7 +1613,7 @@ p, li { white-space: pre-wrap; }
                    </sizepolicy>
                   </property>
                   <property name="text">
-                   <string>00 r/s</string>
+                   <string notr="true">00 r/s</string>
                   </property>
                  </widget>
                 </item>
@@ -2336,7 +2328,7 @@ p, li { white-space: pre-wrap; }
     <string>New</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+N</string>
+    <string notr="true">Ctrl+N</string>
    </property>
   </action>
   <action name="actionOpen">
@@ -2347,7 +2339,7 @@ p, li { white-space: pre-wrap; }
     <string>Open layout</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+O</string>
+    <string notr="true">Ctrl+O</string>
    </property>
    <property name="menuRole">
     <enum>QAction::ApplicationSpecificRole</enum>
@@ -2361,7 +2353,7 @@ p, li { white-space: pre-wrap; }
     <string>Save layout</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+S</string>
+    <string notr="true">Ctrl+S</string>
    </property>
   </action>
   <action name="actionExit">
@@ -2401,7 +2393,7 @@ p, li { white-space: pre-wrap; }
     <string>Screenshot</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+P</string>
+    <string notr="true">Ctrl+P</string>
    </property>
   </action>
   <action name="actionReload">
@@ -2409,7 +2401,7 @@ p, li { white-space: pre-wrap; }
     <string>Reload</string>
    </property>
    <property name="shortcut">
-    <string>Ctrl+R</string>
+    <string notr="true">Ctrl+R</string>
    </property>
   </action>
   <action name="actionClean_layout">

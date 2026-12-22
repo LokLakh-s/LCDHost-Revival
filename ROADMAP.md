@@ -143,4 +143,5 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
 - ✅ Ask for confirmation before a layout launches a program (Cursor plugin
   actions).
 - ⬜ User documentation: layout editor guide, plugin reference.
-- ⬜ Translations of the user interface.
+- ✅ Translations of the user interface: French, German and Spanish, written
+  by AI and awaiting review by native speakers ([guide](docs/TRANSLATING.md)).

@@ -373,7 +373,7 @@ QWidget *AppSetupItem::buildUI( QGridLayout *grid, int row )
     {
         linky = new AppSourceLinkButton( grid->parentWidget() );
         linky->setIconResource( sourceIcon() );
-        if( isSink() ) linky->setToolTip( QString("Subscribing to '%1'").arg(subscribePath()) );
+        if( isSink() ) linky->setToolTip( tr("Subscribing to '%1'").arg(subscribePath()) );
         connect( this, SIGNAL(sourceIconResourceChange(QString)), linky, SLOT(setIconResource(QString)), Qt::UniqueConnection );
         connect( linky, SIGNAL(clicked()), this, SLOT(sourceDialog()), Qt::UniqueConnection );
         connect( this, SIGNAL(setVisible(bool)), linky, SLOT(setVisible(bool)), Qt::UniqueConnection );
