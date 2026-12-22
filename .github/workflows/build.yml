@@ -223,12 +223,80 @@ jobs:
           name: LCDHost-windows-x64-setup
           path: installer/LCDHost-*-setup.exe
 
-  # A pushed "v*" tag publishes a GitHub release with both builds. The tag
-  # must match the version of CMakeLists.txt and have a section in
+  # One build for both Apple silicon and Intel Macs, as Qt's own, for the
+  # oldest macOS that this Qt supports.
+  macos:
+    timeout-minutes: 60
+    runs-on: macos-15
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      HOMEBREW_NO_INSTALL_CLEANUP: 1
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build tools
+        run: brew install ninja pkgconf
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.11.3'
+          host: mac
+          target: desktop
+          arch: clang_64
+          modules: 'qtwebengine qtwebchannel qtpositioning qtserialport qtwebsockets'
+          cache: true
+
+      - name: Minimum macOS version
+        run: |
+          minos=$(otool -l "$QT_ROOT_DIR/lib/QtCore.framework/QtCore" |
+              awk '$1 == "minos" { print $2 }' | sort -t. -k1,1n -k2,2n | tail -n 1)
+          [ -n "$minos" ]
+          echo "MACOS_MIN=$minos" >> "$GITHUB_ENV"
+          echo "macOS $minos or later"
+
+      # libusb and hidapi at pinned versions, built like Qt.
+      - name: Build libusb and hidapi
+        run: packaging/macos/build-deps.sh "$RUNNER_TEMP/deps" "$MACOS_MIN"
+
+      # Compiler warnings fail the build.
+      - name: Configure
+        env:
+          PKG_CONFIG_PATH: ${{ runner.temp }}/deps/lib/pkgconfig
+        run: >
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+          -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOS_MIN"
+          -DLH_WARNINGS_AS_ERRORS=ON -DLH_BUILD_TESTS=ON
+
+      - name: Build
+        run: cmake --build build -- -k 0
+
+      - name: Unit tests
+        timeout-minutes: 10
+        run: ctest --test-dir build --output-on-failure --timeout 300
+
+      # LCDHost.app and its zip. The version is the version of
+      # CMakeLists.txt, plus the commit outside tags.
+      - name: Build the application
+        run: |
+          version=$(packaging/version.sh)
+          [ "$GITHUB_REF_TYPE" = tag ] || version="$version-${GITHUB_SHA:0:7}"
+          packaging/macos/build-app.sh build/LCDHost.app "$version" macos "$RUNNER_TEMP/deps" "$MACOS_MIN"
+
+      - name: Smoke test
+        run: tests/smoke/run-macos.sh macos/LCDHost.app 20
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LCDHost-macos
+          path: macos/LCDHost-*-macos.zip
+
+  # A pushed "v*" tag publishes a GitHub release with the three builds. The
+  # tag must match the version of CMakeLists.txt and have a section in
   # CHANGELOG.md.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, windows]
+    needs: [linux, windows, macos]
     timeout-minutes: 15
     runs-on: ubuntu-24.04
     permissions:

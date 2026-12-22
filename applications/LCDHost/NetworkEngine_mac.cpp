@@ -21,96 +21,98 @@
 #include <QNetworkInterface>
 #include <QList>
 #include <QDateTime>
+#include <QDebug>
 #include "NetworkEngine_mac.h"
 
-// #import <Foundation/Foundation.h>
 #include <errno.h>
+#include <string.h>
+#include <sys/types.h>
+#include <sys/socket.h>
 #include <sys/sysctl.h>
-#include <netinet/in.h>
 #include <net/if.h>
-#include <net/route.h>
 #include <net/if_types.h>
+#include <net/route.h>
 
 NetworkEngine_mac::NetworkEngine_mac()
 {
-
 }
 
+// The byte counters of the adapter named filter or, if it is empty, of every
+// Ethernet and Wi-Fi adapter (VPN tunnels and bridges repeat their traffic);
+// of the other interfaces but loopback when there are none.
 void NetworkEngine_mac::sample( lh_netdata *data, QString filter )
 {
-    // TODO implement filtering
-    static bool ignore_PPP = false;
-    Q_UNUSED(filter);
+    if( data == NULL ) return;
 
-    size_t len;
-    int mib[] = {
-        CTL_NET,
-        PF_ROUTE,
-        0,
-        0,
-        NET_RT_IFLIST2,
-        0
-    };
-
+    int mib[] = { CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0 };
+    size_t len = 0;
     if( sysctl(mib, 6, NULL, &len, NULL, 0) < 0 )
     {
-        qDebug() << "NetworkEngine_mac::list(): sysctl().1" << strerror(errno);
+        qDebug() << "NetworkEngine_mac: sysctl:" << strerror(errno);
+        return;
+    }
+    QByteArray buf(int(len), 0);
+    if( sysctl(mib, 6, buf.data(), &len, NULL, 0) < 0 )
+    {
+        qDebug() << "NetworkEngine_mac: sysctl:" << strerror(errno);
         return;
     }
 
-    char *buf = (char *)malloc(len);
-    if( buf == NULL ) return ;
+    const QByteArray adapter = filter.toUtf8();
+    qint64 hw_in = 0, hw_out = 0, other_in = 0, other_out = 0;
+    bool hw_found = false;
 
-    if( sysctl(mib, 6, buf, &len, NULL, 0) < 0 )
-    {
-        free( buf );
-        qDebug() << "NetworkEngine_mac::list(): sysctl().2" << strerror(errno);
-        return ;
-    }
+    data->when = QDateTime::currentMSecsSinceEpoch();
+    data->device = 0;
+    data->in = 0;
+    data->out = 0;
 
-    char *lim = buf + len;
-    char *next = NULL;
-    u_int64_t totalibytes = 0;
-    u_int64_t totalobytes = 0;
-    for( next = buf; next < lim; )
+    for( const char *next = buf.constData(), *lim = next + len; next < lim; )
     {
-        struct if_msghdr *ifm = (struct if_msghdr *)next;
+        const struct if_msghdr *ifm = reinterpret_cast<const struct if_msghdr *>(next);
+        if( ifm->ifm_msglen == 0 ) break;
         next += ifm->ifm_msglen;
+        if( ifm->ifm_type != RTM_IFINFO2 ) continue;
 
-        if (ifm->ifm_type == RTM_IFINFO2)
+        const struct if_msghdr2 *if2m = reinterpret_cast<const struct if_msghdr2 *>(ifm);
+        const qint64 in = qint64(if2m->ifm_data.ifi_ibytes);
+        const qint64 out = qint64(if2m->ifm_data.ifi_obytes);
+        char name[IF_NAMESIZE] = { 0 };
+        if_indextoname(if2m->ifm_index, name);
+
+        if( !adapter.isEmpty() )
         {
-            struct if_msghdr2 *if2m = (struct if_msghdr2 *)ifm;
-
-            if(if2m->ifm_data.ifi_type==IFT_ETHER)  /* If we've seen any ethernet traffic, */
-                    ignore_PPP=true; 		/* ignore any PPP traffic (PPPoE or VPN) */
-
-            if( ((if2m->ifm_data.ifi_type!=IFT_LOOP)   /* do not count loopback traffic */
-               && !(ignore_PPP && if2m->ifm_data.ifi_type==IFT_PPP))) /* or VPN/PPPoE */
+            if( adapter == name )
             {
-                totalibytes += if2m->ifm_data.ifi_ibytes;
-                totalobytes += if2m->ifm_data.ifi_obytes;
+                data->device = list().indexOf(filter) + 1;
+                data->in += in;
+                data->out += out;
             }
+        }
+        else if( if2m->ifm_data.ifi_type == IFT_ETHER )
+        {
+            hw_found = true;
+            hw_in += in;
+            hw_out += out;
+        }
+        else if( if2m->ifm_data.ifi_type != IFT_LOOP )
+        {
+            other_in += in;
+            other_out += out;
         }
     }
 
-    free( buf );
-
-    if( data )
+    if( adapter.isEmpty() )
     {
-        data->when = QDateTime::currentDateTime().toMSecsSinceEpoch();
-        data->device = 0;
-        data->in = totalibytes;
-        data->out = totalobytes;
+        data->in = hw_found ? hw_in : other_in;
+        data->out = hw_found ? hw_out : other_out;
     }
 }
 
 QStringList NetworkEngine_mac::list()
 {
     QStringList list;
-    foreach( QNetworkInterface i, QNetworkInterface::allInterfaces() )
-    {
+    for( const QNetworkInterface &i : QNetworkInterface::allInterfaces() )
         list.append( i.name() );
-    }
-
     return list;
 }

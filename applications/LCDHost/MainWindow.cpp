@@ -520,7 +520,7 @@ void MainWindow::installBundledLayouts()
   const QString app_dir = QCoreApplication::applicationDirPath();
   QDir source(app_dir + "/../layouts");
   if (!source.exists())
-    source.setPath(app_dir + "/../Layouts"); // macOS bundle: Contents/Layouts
+    source.setPath(app_dir + "/../Resources/layouts"); // macOS bundle
   if (!source.exists())
     return;
 

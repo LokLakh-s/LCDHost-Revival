@@ -23,6 +23,9 @@
 #include "LH_HidPublisher.h"
 #include "LH_HidThread.h"
 #include <hidapi.h>
+#ifdef __APPLE__
+# include <hidapi_darwin.h>
+#endif
 
 #include <errno.h>
 
@@ -62,6 +65,19 @@ bool LH_HidWorker::subscribe(QObject *recipient, const char *slot)
     return false;
 }
 
+// Starts hidapi; true on success.
+static bool startHidapi()
+{
+    if(hid_init())
+        return false;
+#ifdef __APPLE__
+    // hidapi seizes the devices it opens on macOS by default: the system
+    // would then lose the keys of a Logitech keyboard.
+    hid_darwin_set_open_exclusive(0);
+#endif
+    return true;
+}
+
 LH_HidWorker::LH_HidWorker() :
     QObject(0),
     timer_id_(0),
@@ -72,7 +88,7 @@ LH_HidWorker::LH_HidWorker() :
     {
         qDebug("Starting HID\n");
         event_publish_ = QEvent::registerEventType(event_publish_);
-        hidapi_inited_ = !hid_init();
+        hidapi_inited_ = startHidapi();
         timer_id_ = startTimer(2000);
     }
 }
@@ -419,7 +435,7 @@ void LH_HidWorker::timerEvent(QTimerEvent *ev)
             return;
         if(! hidapi_inited_)
         {
-            hidapi_inited_ = !hid_init();
+            hidapi_inited_ = startHidapi();
             if(!hidapi_inited_)
                 qDebug("HID: failed to start hidapi");
         }

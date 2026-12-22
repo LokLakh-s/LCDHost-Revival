@@ -31,6 +31,13 @@
 
 int main(int argc, char *argv[])
 {
+#ifdef Q_OS_MACOS
+    // Started hidden by the WebKit plugin, the server stays a background
+    // process, out of the Dock and of the application switcher.
+    for (int i = 1; i < argc; ++i)
+        if (qstrcmp(argv[i], "--hidden") == 0)
+            qputenv("QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM", "1");
+#endif
     QApplication app(argc,argv);
     QString plugindir;
     bool hidden = false;

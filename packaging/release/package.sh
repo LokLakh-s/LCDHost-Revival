@@ -3,8 +3,8 @@
 # build artifacts of the CI.
 # Usage: packaging/release/package.sh <version> <artifacts dir> <output dir>
 #   <artifacts dir> holds the LCDHost-linux-x64, LCDHost-linux-x64-appimage,
-#   LCDHost-windows-x64 and LCDHost-windows-x64-setup folders downloaded
-#   from the build jobs.
+#   LCDHost-windows-x64, LCDHost-windows-x64-setup and LCDHost-macos folders
+#   downloaded from the build jobs.
 set -euo pipefail
 
 version=$1
@@ -55,8 +55,12 @@ chmod +x "$out/$appimage"
 setup="LCDHost-$version-windows-x64-setup.exe"
 cp "$artifacts/LCDHost-windows-x64-setup/$setup" "$out/$setup"
 
+# Zipped by the macOS job (ditto keeps the links inside the frameworks).
+macos="LCDHost-$version-macos.zip"
+cp "$artifacts/LCDHost-macos/$macos" "$out/$macos"
+
 (cd "$out" && sha256sum "$setup" "$appimage" "LCDHost-$version-linux-x64.tar.gz" \
-    "LCDHost-$version-windows-x64.zip" > SHA256SUMS)
+    "LCDHost-$version-windows-x64.zip" "$macos" > SHA256SUMS)
 
 {
     sed "s/@VERSION@/$version/g" "$src/packaging/release/notes-header.md"

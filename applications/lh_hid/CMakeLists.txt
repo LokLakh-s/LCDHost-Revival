@@ -10,7 +10,9 @@ add_library(lh_hid SHARED
     # The udev rules, for LH_UdevRules.
     lh_hid.qrc
 )
-set_target_properties(lh_hid PROPERTIES VERSION 1.0.0 SOVERSION 1)
+if(NOT APPLE)
+    set_target_properties(lh_hid PROPERTIES VERSION 1.0.0 SOVERSION 1)
+endif()
 target_compile_definitions(lh_hid PRIVATE LH_HID_LIBRARY)
 target_include_directories(lh_hid PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(lh_hid PUBLIC Qt6::Core)

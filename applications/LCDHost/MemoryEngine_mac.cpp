@@ -17,56 +17,45 @@
   along with LCDHost.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <QtDebug>
-
 #include "MemoryEngine_mac.h"
 
 #include <sys/types.h>
 #include <sys/sysctl.h>
-#include <mach/host_info.h>
-#include <mach/vm_statistics.h>
-#include <mach/task.h>
+#include <mach/mach.h>
 #include <mach/mach_host.h>
+#include <mach/vm_statistics.h>
 
-// http://web.mit.edu/darwin/src/modules/xnu/osfmk/man/
-
+// Used memory as Activity Monitor counts it: app memory (internal pages that
+// are not purgeable), wired memory and compressed memory. The swap comes
+// from vm.swapusage.
 void MemoryEngine_mac::sample( lh_memdata *p_memdata ) const
 {
-    int mib[2];
-    qint64 tot_phys = 0;
-    qint64 used_phys = 0;
-    size_t tot_phys_len;
-    vm_statistics vmstat;
-    vm_size_t pagesize;
-    mach_msg_type_number_t vmstatsize = sizeof(vmstat);
-    struct xsw_usage swapused; /* defined in sysctl.h */
-    size_t swlen = sizeof(swapused);
-
     if( p_memdata == NULL ) return;
 
-    if( host_page_size( mach_host_self(), &pagesize ) != KERN_SUCCESS ) return;
+    quint64 tot_phys = 0;
+    size_t len = sizeof(tot_phys);
+    if( sysctlbyname( "hw.memsize", &tot_phys, &len, NULL, 0 ) != 0 ) return;
 
-    mib[0] = CTL_HW;
-    mib[1] = HW_MEMSIZE;
-    tot_phys_len = sizeof(tot_phys);
-    sysctl( mib, 2, &tot_phys, &tot_phys_len, NULL, 0 );
-
-    if( host_statistics( mach_host_self(), HOST_VM_INFO, (integer_t*) (void*) &vmstat, &vmstatsize ) == KERN_SUCCESS )
+    vm_size_t pagesize = 0;
+    vm_statistics64_data_t vmstat;
+    mach_msg_type_number_t vmstat_count = HOST_VM_INFO64_COUNT;
+    quint64 used_phys = 0;
+    if( host_page_size( mach_host_self(), &pagesize ) == KERN_SUCCESS &&
+        host_statistics64( mach_host_self(), HOST_VM_INFO64, (host_info64_t) &vmstat, &vmstat_count ) == KERN_SUCCESS )
     {
-        used_phys += vmstat.active_count;
-        used_phys += vmstat.inactive_count;
-        used_phys += vmstat.wire_count;
-        used_phys *= pagesize;
+        quint64 pages = quint64(vmstat.internal_page_count) + vmstat.wire_count + vmstat.compressor_page_count;
+        pages -= qMin(pages, quint64(vmstat.purgeable_count));
+        used_phys = qMin(pages * pagesize, tot_phys);
     }
 
-    mib[0] = CTL_VM;
-    mib[1] = VM_SWAPUSAGE;
-    if( !sysctl( mib, 2, &swapused, &swlen, NULL, 0) )
-    {
-        p_memdata->tot_virt = swapused.xsu_total;
-        p_memdata->free_virt = swapused.xsu_total - swapused.xsu_used;
-    }
+    p_memdata->tot_phys = qint64(tot_phys);
+    p_memdata->free_phys = qint64(tot_phys - used_phys);
 
-    p_memdata->tot_phys = tot_phys;
-    p_memdata->free_phys = (tot_phys - used_phys);
+    struct xsw_usage swap;
+    len = sizeof(swap);
+    if( sysctlbyname( "vm.swapusage", &swap, &len, NULL, 0 ) == 0 )
+    {
+        p_memdata->tot_virt = qint64(swap.xsu_total);
+        p_memdata->free_virt = qint64(swap.xsu_avail);
+    }
 }

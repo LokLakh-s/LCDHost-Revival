@@ -8,10 +8,17 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${LH_BIN_DIR}$<0:>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${LH_BIN_DIR}$<0:>")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib$<0:>")
 
-# Libraries and plugins find each other next to the executable.
-set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
-set(CMAKE_BUILD_RPATH "$ORIGIN")
-set(CMAKE_INSTALL_RPATH "$ORIGIN")
+# Libraries and plugins find each other next to the executable. On macOS,
+# packaging/macos/build-app.sh moves them into a real bundle: the libraries
+# to Contents/Frameworks, the plugins to Contents/PlugIns.
+if(APPLE)
+    set(CMAKE_BUILD_RPATH "@loader_path;@loader_path/../Frameworks")
+    set(CMAKE_INSTALL_RPATH "@loader_path;@loader_path/../Frameworks")
+else()
+    set(CMAKE_BUILD_RPATH_USE_ORIGIN ON)
+    set(CMAKE_BUILD_RPATH "$ORIGIN")
+    set(CMAKE_INSTALL_RPATH "$ORIGIN")
+endif()
 
 add_compile_definitions(CHANGESET="unknown" REVISION=0)
 if(WIN32)
@@ -53,10 +60,13 @@ endfunction()
 # lh_add_library(<target> <sources>...)
 # A shared library in LCDHost.app/bin. VERSION and SOVERSION keep the file
 # names of earlier releases (libLH_Text.so.1.0.0 on Linux): LCDHost stores
-# the settings of a plugin under the name of its file.
+# the settings of a plugin under the name of its file. macOS had no release
+# to stay compatible with: there the file is plainly libLH_Text.dylib.
 function(lh_add_library target)
     add_library(${target} SHARED ${ARGN})
-    set_target_properties(${target} PROPERTIES VERSION 1.0.0 SOVERSION 1)
+    if(NOT APPLE)
+        set_target_properties(${target} PROPERTIES VERSION 1.0.0 SOVERSION 1)
+    endif()
     target_link_libraries(${target} PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets)
 endfunction()
 

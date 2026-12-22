@@ -68,10 +68,12 @@ AppState::AppState(QObject* parent)
     dir_binaries_ = QCoreApplication::applicationDirPath();
     if( !dir_binaries_.endsWith('/') ) dir_binaries_.append('/');
 
-#ifdef Q_OS_MAC
-    dir_plugins_ = QDir::cleanPath(dir_binaries_ + "../PlugIns");
-#else
     dir_plugins_ = dir_binaries_;
+#ifdef Q_OS_MAC
+    // In the bundle, Contents/PlugIns; in the build folder, next to the
+    // executable as elsewhere.
+    if (QDir(dir_binaries_ + "../PlugIns").exists())
+        dir_plugins_ = QDir::cleanPath(dir_binaries_ + "../PlugIns");
 #endif
     if( !dir_plugins_.endsWith('/') ) dir_plugins_.append('/');
     dir_data_ = lh_data_dir();
@@ -110,7 +112,7 @@ char *AppState::filenameToUtf8( QString s )
 
 void AppState::updateCPU()
 {
-  cpu_count_ = cpuEngine_.count();
+  cpu_count_ = qMin(cpuEngine_.count(), int(cpu_cores_max_));
   cpuEngine_.sample(cpu_count_, cpu_cores_curr_);
   return;
 }
