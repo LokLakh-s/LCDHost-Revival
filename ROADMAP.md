@@ -142,6 +142,7 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
   all plugins, and checks that no setting is lost or changed.
 - ✅ Ask for confirmation before a layout launches a program (Cursor plugin
   actions).
-- ⬜ User documentation: layout editor guide, plugin reference.
+- ✅ User documentation: [layout editor guide](docs/LAYOUT_EDITOR.md),
+  [plugin reference](docs/PLUGINS.md).
 - ✅ Translations of the user interface: French, German and Spanish, written
   by AI and awaiting review by native speakers ([guide](docs/TRANSLATING.md)).

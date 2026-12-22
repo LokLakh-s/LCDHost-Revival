@@ -25,6 +25,8 @@ Versions up to 0.0.38 were released by the original author; see the
   await review by native speakers; see
   [docs/TRANSLATING.md](docs/TRANSLATING.md) to correct them or add a
   language. Plugin settings stay in English.
+- User documentation: a [layout editor guide](docs/LAYOUT_EDITOR.md) and a
+  [plugin reference](docs/PLUGINS.md).
 
 ### Fixed
 

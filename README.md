@@ -138,6 +138,9 @@ ctest --test-dir build --output-on-failure
 
 ## Documentation
 
+- [Layout editor guide](docs/LAYOUT_EDITOR.md): building layouts, placing
+  elements and linking their data.
+- [Plugin reference](docs/PLUGINS.md): what each plugin offers and needs.
 - [Hardware setup](docs/HARDWARE.md): drivers and permissions for each
   supported device and operating system.
 - [Architecture overview](docs/ARCHITECTURE.md): how the host, plugins,

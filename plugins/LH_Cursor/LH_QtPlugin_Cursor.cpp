@@ -51,7 +51,7 @@ char __lcdhostplugin_xml[] =
     "</ul>"
     "Note that pages that are added will only be visible when the cursor is on them; when building your layout "
     "make sure you have assigned the page a suitable coordinate and move the cursor to it. New pages start with "
-    "a coordintate of 1,1 so might not always be visible when first added (i.e. if the cursor is not at 1,1 "
+    "a coordinate of 1,1 so might not always be visible when first added (i.e. if the cursor is not at 1,1 "
     "newly added pages will be hidden from view immediately)."
 "</longdesc>"
 "</lcdhostplugin>";
