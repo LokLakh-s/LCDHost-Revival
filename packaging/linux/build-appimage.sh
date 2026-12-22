@@ -55,6 +55,15 @@ for lib in "$appdir"/usr/bin/*.so; do
 done
 
 export QMAKE=${QMAKE:-$(command -v qmake)}
+
+# Qt's own texts (standard buttons and dialogs) in the languages of LCDHost
+# (docs/TRANSLATING.md): linuxdeploy leaves them out. The qt.conf it writes
+# points Qt to usr/translations, where main.cpp loads qt_<lang>.qm.
+qt_translations=$("$QMAKE" -query QT_INSTALL_TRANSLATIONS)
+mkdir -p "$appdir/usr/translations"
+for lang in de es fr; do
+    cp "$qt_translations/qtbase_$lang.qm" "$appdir/usr/translations/qt_$lang.qm"
+done
 # xcb (the default) and offscreen, to run without a display (tests). No
 # Wayland: the X11 input code of LCDHost needs xcb, which XWayland provides.
 export EXTRA_PLATFORM_PLUGINS="libqoffscreen.so"

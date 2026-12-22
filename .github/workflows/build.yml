@@ -92,6 +92,7 @@ jobs:
         run: |
           mkdir appimage-test && cd appimage-test
           ../appimage/LCDHost-*-x86_64.AppImage --appimage-extract > /dev/null
+          ls squashfs-root/usr/translations/qt_fr.qm
           cd .. && tests/smoke/run.sh appimage-test/squashfs-root/AppRun 20
 
       - uses: actions/upload-artifact@v7
