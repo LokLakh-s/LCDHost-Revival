@@ -18,6 +18,8 @@ operating system needs so that LCDHost can reach the device.
 | G13 | 046d:c21c | 160×43 mono | `Lg160x43` (HID) |
 | G510 | 046d:c22d, 046d:c22e | 160×43 mono | `Lg160x43` (HID) |
 | Z-10 speakers | 046d:0a07 | 160×43 mono | `Lg160x43` (HID) |
+| Turing Smart Screen 3.5" | serial number USB35INCHIPSV2 | 320×480 colour | `UsbDisplay` (USB serial) |
+| UsbMonitor 3.5", 5", 7" | 1a86:5722 | 320×480, 480×800, 600×1024 colour | `UsbDisplay` (USB serial) |
 
 The driver plugins also report the keys to layouts (see [Keys](#keys)).
 Backlight control (`LgBacklight` plugin) uses HID: a colour on the G13, G19
@@ -33,6 +35,12 @@ display (bulk endpoint 0x02) and the LCD keys (interrupt endpoint 0x81);
 interface 1 (HID) carries the G-keys, M-keys and backlight. LCDHost claims
 interface 0 through libusb and uses interface 1 through the operating
 system's HID driver, which it keeps.
+
+The small USB screens sold for PC cases (`UsbDisplay`) are USB serial ports:
+LCDHost finds them by their USB ID or serial number, asks the clones for
+their size, and only sends the part of the image that changed. Choose the
+orientation and the brightness in the settings of the plugin. Other models
+of these screens use other protocols and are not supported yet.
 
 ## Linux
 
@@ -65,6 +73,12 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 
 For access over SSH or without a local session, see the comment at the top
 of the rules file.
+
+The USB screens appear as `/dev/ttyACM*`: your account needs to be in the
+group that owns it (`dialout` on Debian and Ubuntu, `uucp` on Arch), for
+example `sudo usermod -aG dialout $USER`, then log in again. If ModemManager
+probes the port when the screen is plugged in, the screen can take a few
+seconds to respond.
 
 ## Windows
 

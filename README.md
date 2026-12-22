@@ -34,8 +34,9 @@ date. See the [roadmap](ROADMAP.md).
   (direct HID/USB, no Logitech software needed), which also report the
   G-keys, M-keys and LCD buttons to layouts and set the keyboard backlight,
   a **network display** of any size, shown on a web page of your local
-  network (phone, tablet, Raspberry Pi, ESP32...), and a **virtual LCD** for
-  testing without hardware.
+  network (phone, tablet, Raspberry Pi, ESP32...), the small **USB screens**
+  for PC cases (Turing Smart Screen 3.5", UsbMonitor 3.5"/5"/7"), and a
+  **virtual LCD** for testing without hardware.
 
 ## Getting LCDHost
 

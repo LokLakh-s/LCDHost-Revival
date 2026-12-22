@@ -44,6 +44,11 @@ Versions up to 0.0.38 were released by the original author; see the
   Pi...), or read as PNG, JPEG or MJPEG images by other programs such as an
   ESP32. Off until turned on in its settings, and protected by an access
   code.
+- USB Display: a new output driver for the small USB screens sold for PC
+  cases that use the "revision A" protocol (Turing Smart Screen 3.5",
+  UsbMonitor 3.5", 5" and 7"), with their orientation and brightness. Only
+  the part of the image that changed is sent. A CI test checks the protocol
+  against a fake screen; it still has to be confirmed with a real one.
 
 ### Fixed
 

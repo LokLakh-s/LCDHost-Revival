@@ -126,7 +126,11 @@ See [docs/HARDWARE.md](docs/HARDWARE.md) for the current setup steps.
 - 🚧 **Generic displays**: output drivers for non-Logitech screens. ✅ A
   network display: frames on a web page of the local network (and as PNG,
   JPEG or MJPEG for an ESP32 or a Raspberry Pi), behind an access code;
-  ⬜ the small USB screens sold for PC cases.
+  ✅ the small USB screens sold for PC cases that use the "revision A"
+  protocol (Turing Smart Screen 3.5", UsbMonitor 3.5", 5" and 7"), tested in
+  CI against a fake screen; ⬜ confirm them with an owner; ⬜ the other
+  protocols of these screens (Turing 2.1", 5" and 8.8", XuanFang, Kipye,
+  WeAct), if owners ask for them.
 - ⬜ Decide on macOS: the code has macOS support that nobody maintains or
   tests at the moment.
 

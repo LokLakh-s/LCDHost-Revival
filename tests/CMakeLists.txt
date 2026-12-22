@@ -94,3 +94,13 @@ if(NOT WIN32 AND NOT APPLE)
         message(STATUS "dbus-run-session not found: tst_mpris is built but not run")
     endif()
 endif()
+
+# The protocol of the USB Display plugin, against a fake screen at the other
+# end of a pseudo-terminal (Linux).
+if(NOT WIN32 AND NOT APPLE)
+    find_package(Qt6 REQUIRED COMPONENTS SerialPort)
+    lh_add_test(tst_turingscreen usbdisplay/tst_turingscreen.cpp
+        ${SRC}/plugins/LH_UsbDisplay/TuringScreen.cpp ${SRC}/plugins/LH_UsbDisplay/TuringScreen.h)
+    target_include_directories(tst_turingscreen PRIVATE ${SRC}/plugins/LH_UsbDisplay)
+    target_link_libraries(tst_turingscreen PRIVATE Qt6::Gui Qt6::SerialPort)
+endif()
