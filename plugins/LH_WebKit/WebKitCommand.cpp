@@ -51,7 +51,9 @@ QByteArray WebKitCommand::encode()
     case 'P': // Ping. fall through
     case 'S': // Show window.
     case 's': // Hide window.
-    case 'Q': dat << '\n'; // Quit. fall through
+    // The end marker is a qint32: in Qt 6, "dat << '\n'" writes a single
+    // byte, which decode() could never read back as an int.
+    case 'Q': dat << qint32('\n'); // Quit.
         break;
     default:
         Q_ASSERT(!"WebKitCommand::encode() internal error");
@@ -63,7 +65,7 @@ QByteArray WebKitCommand::encode()
 bool WebKitCommand::decode( const QByteArray& array )
 {
     QDataStream dat( array );
-    int type, lf;
+    qint32 type = 0, lf = 0;
     QSize s;
     QUrl u;
     QString h;

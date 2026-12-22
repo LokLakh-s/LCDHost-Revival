@@ -96,7 +96,7 @@ const char *LH_QtPlugin_TS3::userInit()
     connect(socket_, SIGNAL(connected()), this, SLOT(TS3Connected()));
     connect(socket_, SIGNAL(disconnected()), this, SLOT(TS3Disconnected()));
     connect(socket_, SIGNAL(readyRead()), this, SLOT(TS3DataReceived()));
-    connect(socket_, SIGNAL(error(QAbstractSocket::SocketError)), this, SLOT(TS3ConnectionError(QAbstractSocket::SocketError)));
+    connect(socket_, SIGNAL(errorOccurred(QAbstractSocket::SocketError)), this, SLOT(TS3ConnectionError(QAbstractSocket::SocketError)));
 
     updateStatus(false);
     updateTalking(true);

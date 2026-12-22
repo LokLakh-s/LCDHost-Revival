@@ -54,7 +54,7 @@ WebKitRequest::WebKitRequest( QLocalSocket *sock, WebKitServerWindow *parent ) :
     bytes_required_ = 0;
 
     connect( sock_, SIGNAL(readyRead()), this, SLOT(readyRead()) );
-    connect( sock_, SIGNAL(error(QLocalSocket::LocalSocketError)), this, SLOT(dying()) );
+    connect( sock_, SIGNAL(errorOccurred(QLocalSocket::LocalSocketError)), this, SLOT(dying()) );
     connect( sock_, SIGNAL(disconnected()), this, SLOT(dying()) );
 
     // connect( page_, SIGNAL(repaintRequested(QRect)), this, SLOT(repaintRequested()) );
@@ -144,7 +144,7 @@ void WebKitRequest::repaint()
 {
     QPainter painter;
 
-    if( !page_ || server()->paused() ) return;
+    if( !page_ || image_.isNull() || server()->paused() ) return;
 
     if( page_->size() != image_.size() )
         page_->resize(image_.size());

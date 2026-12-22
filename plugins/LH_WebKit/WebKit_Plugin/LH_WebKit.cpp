@@ -131,7 +131,7 @@ bool LH_WebKit::verifySocket()
     if( sock_ == NULL )
     {
         sock_ = new QLocalSocket();
-        connect( sock_, SIGNAL(error(QLocalSocket::LocalSocketError)), this, SLOT(error(QLocalSocket::LocalSocketError)) );
+        connect( sock_, SIGNAL(errorOccurred(QLocalSocket::LocalSocketError)), this, SLOT(error(QLocalSocket::LocalSocketError)) );
         connect( sock_, SIGNAL(connected()), this, SLOT(connected()) );
         connect( sock_, SIGNAL(disconnected()), this, SLOT(disconnected()) );
         connect( sock_, SIGNAL(readyRead()), this, SLOT(readyRead()) );
