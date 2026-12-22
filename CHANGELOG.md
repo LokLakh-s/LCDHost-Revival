@@ -8,6 +8,8 @@ Versions up to 0.0.38 were released by the original author; see the
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Added
 
 - Now Playing (Windows 10 and later): any player that shows what it plays in
@@ -231,7 +233,8 @@ Versions up to 0.0.38 were released by the original author; see the
 - Plugin load failures are logged.
 - Build instructions, headless smoke test and Linux CI.
 
-[Unreleased]: https://github.com/LokLakh-s/LCDHost-Revival/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/LokLakh-s/LCDHost-Revival/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/LokLakh-s/LCDHost-Revival/releases/tag/v0.4.0
 [0.3.0]: https://github.com/LokLakh-s/LCDHost-Revival/releases/tag/v0.3.0
 [0.2.0]: https://github.com/LokLakh-s/LCDHost-Revival/releases/tag/v0.2.0
 [0.1.0]: https://github.com/LokLakh-s/LCDHost-Revival/releases/tag/v0.1.0
