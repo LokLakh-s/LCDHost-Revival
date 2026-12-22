@@ -17,7 +17,10 @@
   along with LCDHost.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+// ws2tcpip.h before iphlpapi.h: netioapi.h declares MIB_IF_ROW2 and
+// GetIfTable2() only once ws2ipdef.h is in.
 #include <winsock2.h>
+#include <ws2tcpip.h>
 #include <windows.h>
 #include <iphlpapi.h>
 
