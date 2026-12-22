@@ -57,12 +57,12 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   redirect, report network errors, resolve relative URLs, read Atom feeds,
   and make page capture reliable with Qt WebEngine (animated and
   JavaScript-driven pages).
-- 🚧 **Now Playing**: use the operating system media APIs (✅ Windows System
+- ✅ **Now Playing**: use the operating system media APIs (✅ Windows System
   Media Transport Controls, ✅ MPRIS on Linux, where the plugin now builds with
   this player only) so that any modern player works,
   instead of per-player window hacks that broke over time (Spotify, iTunes /
-  Apple Music). ✅ Support the VLC web interface password. ⬜ Check whether
-  the "MSN Now Playing" message receiver is still useful.
+  Apple Music). ✅ Support the VLC web interface password. ✅ The "MSN Now
+  Playing" message receiver stays for older players, and can be turned off.
 - 🚧 **TeamSpeak**: ✅ send the ClientQuery API key required since TeamSpeak
   3.1.3 (tested in CI against a fake ClientQuery server); ⬜ TeamSpeak 5 and
   6, which replaced ClientQuery with the Remote Apps API (JSON over a local

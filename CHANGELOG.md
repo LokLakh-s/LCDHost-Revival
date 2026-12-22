@@ -95,6 +95,9 @@ Versions up to 0.0.38 were released by the original author; see the
   `vc_redist.x64.exe` no longer has to be run (it is no longer included).
 - The CPU load and network rates of the System tab use the decimal mark of
   the system's language.
+- Now Playing: the receiver of the "MSN Now Playing" messages that older
+  players send can be turned off in the plugin settings (it stays on by
+  default), for when another program needs these messages.
 
 ### Removed
 

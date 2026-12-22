@@ -52,15 +52,15 @@ bool isElevated;
 #if !defined(TokenElevationType)
 #define TokenElevationType 18
 #endif
-#else
-// What the plugin follows while no player plays (on Windows, the receiver
-// of the MSN messages of the players).
+#endif
+
+// What the plugin follows while no player plays (on Windows, the MSN
+// receiver takes its place unless it is turned off).
 class CPlayerNone : public CPlayer
 {
 public:
     void UpdateData() override {}
 };
-#endif
 
 char __lcdhostplugin_xml[] =
 "<?xml version=\"1.0\"?>"
@@ -265,7 +265,10 @@ const char *LH_QtPlugin_NowPlaying::userInit() {
     setup_enable_players_.insert("Spotify", new LH_Qt_bool(this, "^Read data from Spotify", true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("VLC", new LH_Qt_bool(this, "^Read data from VLC"    , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
     setup_enable_players_.insert("System", new LH_Qt_bool(this, "^Read data from any player through Windows (media overlay)", true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
-    setup_enable_players_.insert("MSN", new LH_Qt_bool(this, "^Read data from other players (MSN interface)" , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK | LH_FLAG_READONLY) ) ;
+    setup_enable_players_.insert("MSN", new LH_Qt_bool(this, "^Read data from other players (MSN interface)" , true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
+    setup_enable_players_.value("MSN")->setHelp(
+                "Older players announce their track to Windows Live Messenger; LCDHost receives these messages "
+                "through a hidden window. Turn this off if another program needs to receive them.");
 #else
     setup_enable_players_.insert("System", new LH_Qt_bool(this, "^Read data from any player through MPRIS (desktop media controls)", true, LH_FLAG_NOSOURCE | LH_FLAG_NOSINK) ) ;
 #endif
@@ -481,6 +484,13 @@ void LH_QtPlugin_NowPlaying::userTerm() {
 void LH_QtPlugin_NowPlaying::refresh_data() {
     if(player)
     {
+#ifdef Q_OS_WIN
+        // Follow the MSN setting while no other player is followed.
+        const bool onMsn = dynamic_cast<CPlayerWLM *>(player) != nullptr;
+        if (onMsn != msnEnabled() && (onMsn || dynamic_cast<CPlayerNone *>(player)))
+            clearPlayer();
+#endif
+
         if(player->GetPlayer()=="")
         {
 #ifdef Q_OS_WIN
@@ -665,11 +675,14 @@ void LH_QtPlugin_NowPlaying::clearPlayer()
     }
 
 #ifdef Q_OS_WIN
-    player = CPlayerWLM::Create();
-    player->SetPlayer(CPlayerWLM::WLMPlayerName());
-#else
-    player = new CPlayerNone();
+    if (msnEnabled())
+    {
+        player = CPlayerWLM::Create();
+        player->SetPlayer(CPlayerWLM::WLMPlayerName());
+    }
+    else
 #endif
+        player = new CPlayerNone();
 
     if(artworkCache)
     {
@@ -681,6 +694,13 @@ void LH_QtPlugin_NowPlaying::clearPlayer()
 }
 
 #ifdef Q_OS_WIN
+// On until its setting exists, which userInit() creates after the first clearPlayer().
+bool LH_QtPlugin_NowPlaying::msnEnabled() const
+{
+    const LH_Qt_bool *msn = setup_enable_players_.value("MSN");
+    return !msn || msn->value();
+}
+
 LH_QtPlugin_NowPlaying::elevationState LH_QtPlugin_NowPlaying::GetElevationState(DWORD PID)    // Returns 0 if process is elevated, 1 if process is not elevated or -1 if a function fails.
 {
     elevationState result = ELEVATION_UNKNOWN;

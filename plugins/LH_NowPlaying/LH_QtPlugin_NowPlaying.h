@@ -187,6 +187,9 @@ public:
     const char *userInit();
     void userTerm();
     void clearPlayer();
+#ifdef Q_OS_WIN
+    bool msnEnabled() const;
+#endif
 
 public slots:
     void refresh_data();
