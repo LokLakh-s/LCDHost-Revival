@@ -64,10 +64,11 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   Apple Music). ✅ Support the VLC web interface password. ✅ The "MSN Now
   Playing" message receiver stays for older players, and can be turned off.
 - 🚧 **TeamSpeak**: ✅ send the ClientQuery API key required since TeamSpeak
-  3.1.3 (tested in CI against a fake ClientQuery server); ⬜ TeamSpeak 5 and
+  3.1.3 (tested in CI against a fake ClientQuery server); ✅ TeamSpeak 5 and
   6, which replaced ClientQuery with the Remote Apps API (JSON over a local
   WebSocket, port 5899 by default, and LCDHost must be approved in the
-  client).
+  client), tested in CI against a fake TeamSpeak; ⬜ confirm it with a real
+  TeamSpeak 5 or 6.
 - ✅ **Monitoring**: support the current HWiNFO shared memory interface
   (`HWiNFO_SENS_SM2`) and re-check the other sources (AIDA64, MSI Afterburner,
   CoreTemp, GPU-Z, SpeedFan; SpeedFan is no longer developed and its

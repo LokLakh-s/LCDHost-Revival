@@ -32,6 +32,13 @@ Versions up to 0.0.38 were released by the original author; see the
   also obeys the play, pause, stop, next and previous commands. When several
   players run, the one that plays is shown. A CI test checks the reader
   against fake players.
+- TeamSpeak 5 and 6: the TeamSpeak plugin also reads them, through their
+  Remote Apps API (the WebSocket on port 5899), with the same elements as
+  for TeamSpeak 3. The first time, TeamSpeak asks you to allow LCDHost; if
+  you refuse, LCDHost no longer asks until TeamSpeak restarts or you click
+  **Ask TeamSpeak again** in the plugin settings. A CI test checks it
+  against a fake TeamSpeak; it still has to be confirmed with a real
+  TeamSpeak 5 or 6.
 
 ### Fixed
 

@@ -16,8 +16,9 @@ fi
 DURATION=${2:-20}
 SRC_DIR=$(cd "$(dirname "$0")/../.." && pwd)
 # The Logitech drivers must load without any device connected; they check
-# that libusb and hidapi are found.
-PLUGINS="Bar Decor Dial Graph Image Text VirtualLCD Lg160x43 Lg320x240 LgBacklight"
+# that libusb and hidapi are found. NowPlaying (Qt D-Bus) and TS3 (Qt
+# WebSockets) check that the AppImage carries the Qt modules of plugins.
+PLUGINS="Bar Decor Dial Graph Image Text VirtualLCD Lg160x43 Lg320x240 LgBacklight NowPlaying TS3"
 
 WORK=$(mktemp -d) || exit 1
 trap 'rm -rf "$WORK"' EXIT

@@ -30,11 +30,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y ninja-build dbus libusb-1.0-0-dev libhidapi-dev libgl1-mesa-dev libxkbcommon-x11-0
 
       # qtserialport: the NMEA position plugin, which the AppImage bundles
-      # with Qt Positioning, needs it.
+      # with Qt Positioning, needs it. qtwebsockets: the TS3 plugin
+      # (TeamSpeak 5 and 6).
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.11.3'
-          modules: 'qtwebengine qtwebchannel qtpositioning qtserialport'
+          modules: 'qtwebengine qtwebchannel qtpositioning qtserialport qtwebsockets'
           cache: true
 
       # Compiler warnings fail the build.
@@ -121,7 +122,7 @@ jobs:
         with:
           version: '6.10.3'
           arch: 'win64_msvc2022_64'
-          modules: 'qtwebengine qtwebchannel qtpositioning'
+          modules: 'qtwebengine qtwebchannel qtpositioning qtwebsockets'
           cache: true
 
       # libusb, hidapi and libwdi at pinned versions (checked by SHA-256).
@@ -147,6 +148,9 @@ jobs:
         run: |
           windeployqt --release --translations de,es,fr build\LCDHost.app\bin\LCDHost.exe
           windeployqt --release --no-translations build\LCDHost.app\bin\WebKitServer.exe
+          rem Plugins that use Qt modules LCDHost.exe does not.
+          windeployqt --release --no-translations build\LCDHost.app\bin\LH_TS3.dll
+          if not exist build\LCDHost.app\bin\Qt6WebSockets.dll exit /b 1
           xcopy /E /I /Y layouts build\LCDHost.app\layouts
           del /Q build\LCDHost.app\bin\*.lib build\LCDHost.app\bin\*.exp
 

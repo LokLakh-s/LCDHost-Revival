@@ -37,6 +37,7 @@
 
 #include "LH_TS3_ChannelList.h"
 #include "LH_TS3_ClientList.h"
+#include "LH_TS3_RemoteApps.h"
 
 #include <QDebug>
 #include <QTcpSocket>
@@ -90,6 +91,8 @@ class LH_QtPlugin_TS3 : public LH_QtPlugin
     QString usedKey_;       // the API key sent on this connection
     QString authProblem_;   // why TeamSpeak refuses LCDHost, empty if it does not
     bool triedOnce_;        // a connection was attempted since the plugin loaded
+    TsRemoteApps *remote_;  // TeamSpeak 5 and 6
+    bool usingRemote_;      // TeamSpeak 5 or 6 runs: it fills the lists, not ClientQuery
 
     void openConnection();
     void registerEvents();
@@ -107,6 +110,7 @@ class LH_QtPlugin_TS3 : public LH_QtPlugin
 
 protected:
     LH_Qt_QString *setup_connection_details_;
+    LH_Qt_QString *setup_ask_again_;
     LH_Qt_QString *setup_apikey_;
     LH_Qt_QString *setup_talking_;
     LH_Qt_QString *setup_talking_details_;
@@ -134,6 +138,9 @@ public slots:
     void TS3DataReceived();
     void updateMyDetails();
     void apiKeyChanged();
+    void remoteChanged();
+    void remoteKeyChanged(const QString &apiKey);
+    void askAgain();
 
 signals:
     void talkingChanged(QString);

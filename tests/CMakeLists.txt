@@ -33,6 +33,14 @@ target_include_directories(tst_update PRIVATE ${SRC}/applications/LCDHost)
 target_compile_definitions(tst_update PRIVATE VERSION="0.0.0")
 target_link_libraries(tst_update PRIVATE Qt6::Network)
 
+# The TeamSpeak 5 and 6 client of the TS3 plugin (Remote Apps), against a
+# fake TeamSpeak.
+find_package(Qt6 REQUIRED COMPONENTS WebSockets)
+lh_add_test(tst_remoteapps ts3/tst_remoteapps.cpp
+    ${SRC}/plugins/LH_TS3/LH_TS3_RemoteApps.cpp ${SRC}/plugins/LH_TS3/LH_TS3_RemoteApps.h)
+target_include_directories(tst_remoteapps PRIVATE ${SRC}/plugins/LH_TS3)
+target_link_libraries(tst_remoteapps PRIVATE Qt6::WebSockets)
+
 # Starts the built WebKitServer headless and checks the pages it draws.
 lh_add_test(tst_webkitserver webkit/tst_webkitserver.cpp
     ${SRC}/plugins/LH_WebKit/WebKitCommand.cpp ${SRC}/plugins/LH_WebKit/WebKitCommand.h)

@@ -26,6 +26,10 @@
 
 #include "LH_QtPlugin_TS3.h"
 #include <QRegularExpression>
+#include <QSettings>
+
+// Where the API key that TeamSpeak 5 or 6 gave is kept, on this computer.
+static const char remoteKeySetting[] = "LH_TS3/RemoteAppsKey";
 
 LH_PLUGIN(LH_QtPlugin_TS3)
 
@@ -40,11 +44,12 @@ char __lcdhostplugin_xml[] =
   "<homepageurl><a href=\"http://www.codeleap.co.uk\">CodeLeap</a></homepageurl>"
   "<logourl></logourl>"
   "<shortdesc>"
-    "Enables interaction with TeamSpeak 3."
+    "Enables interaction with TeamSpeak 3, 5 and 6."
   "</shortdesc>"
   "<longdesc>"
-    "<p>This plugin allows LCDHost to receive information from a running copy of TeamSpeak 3, such as the identity of people currently speaking.</p>"
+    "<p>This plugin allows LCDHost to receive information from a running copy of TeamSpeak, such as the identity of people currently speaking.</p>"
     "<p>It can also display your current microphone / speak mute status, the name of the channel you are connected to and more.</p>"
+    "<p>TeamSpeak 3 needs its ClientQuery plugin (and from 3.1.3 its API key). TeamSpeak 5 and 6 ask you to allow LCDHost the first time.</p>"
   "</longdesc>"
 "</lcdhostplugin>";
 
@@ -61,12 +66,20 @@ const char *LH_QtPlugin_TS3::userInit()
     refreshNeeded_ = false;
     triedOnce_ = false;
 
+    remote_ = new TsRemoteApps(QStringLiteral(STRINGIZE(VERSION)), this);
+    usingRemote_ = false;
+
     setup_connection_details_ = new LH_Qt_QString(this, "^ConnectionDetails", QString(), LH_FLAG_NOSINK | LH_FLAG_NOSOURCE, lh_type_string_html );
+    setup_ask_again_ = new LH_Qt_QString(this, "^AskAgain", "Ask TeamSpeak again",
+                                         LH_FLAG_HIDDEN | LH_FLAG_NOSAVE_DATA | LH_FLAG_NOSAVE_LINK | LH_FLAG_NOSINK | LH_FLAG_NOSOURCE,
+                                         lh_type_string_button);
+    connect(setup_ask_again_, SIGNAL(changed()), this, SLOT(askAgain()));
 
     // Plugin settings are stored on this computer, never in a layout.
     setup_apikey_ = new LH_Qt_QString(this, "API Key", QString(), LH_FLAG_NOSINK | LH_FLAG_NOSOURCE);
-    setup_apikey_->setHelp("TeamSpeak 3.1.3 and later only answer programs that give the API key of its ClientQuery plugin. "
-                           "Find it in TeamSpeak: Tools &gt; Options &gt; Addons &gt; ClientQuery &gt; Settings.");
+    setup_apikey_->setHelp("TeamSpeak 3 only: from 3.1.3, it only answers programs that give the API key of its ClientQuery plugin. "
+                           "Find it in TeamSpeak: Tools &gt; Options &gt; Addons &gt; ClientQuery &gt; Settings. "
+                           "TeamSpeak 5 and 6 need no key: they ask you to allow LCDHost the first time.");
     connect(setup_apikey_, SIGNAL(changed()), this, SLOT(apiKeyChanged()));
     setup_talking_details_ = new LH_Qt_QString(this, "~hr1", QString(), LH_FLAG_NOSINK | LH_FLAG_NOSOURCE, lh_type_string_html );
     new LH_Qt_QString( this, "~hr2", "<hr/>", LH_FLAG_NOSINK | LH_FLAG_NOSOURCE , lh_type_string_html);
@@ -106,6 +119,9 @@ const char *LH_QtPlugin_TS3::userInit()
     connect(socket_, SIGNAL(disconnected()), this, SLOT(TS3Disconnected()));
     connect(socket_, SIGNAL(readyRead()), this, SLOT(TS3DataReceived()));
     connect(socket_, SIGNAL(errorOccurred(QAbstractSocket::SocketError)), this, SLOT(TS3ConnectionError(QAbstractSocket::SocketError)));
+    connect(remote_, &TsRemoteApps::stateChanged, this, &LH_QtPlugin_TS3::remoteChanged);
+    connect(remote_, &TsRemoteApps::serverChanged, this, &LH_QtPlugin_TS3::remoteChanged);
+    connect(remote_, &TsRemoteApps::apiKeyChanged, this, &LH_QtPlugin_TS3::remoteKeyChanged);
 
     updateStatus(false);
     updateTalking(true);
@@ -119,14 +135,20 @@ int LH_QtPlugin_TS3::polling()
     // applied, and the plugin never asks for it: the first connection waits
     // for this call. notify() can come before, right after loading.
     if( !triedOnce_ && server_action_ == sa_disconnected )
+    {
+        // TeamSpeak 5 and 6 (Remote Apps), and TeamSpeak 3 (ClientQuery):
+        // only the running client accepts a connection.
+        remote_->start(QSettings().value(remoteKeySetting).toString());
         openConnection();
+    }
     return 0;
 }
 
 int LH_QtPlugin_TS3::notify( int code, void *param )
 {
-    // Retries every 5 s, once the first connection was attempted.
-    if( triedOnce_ && (code & LH_NOTE_SECOND) && server_action_ == sa_disconnected &&
+    // Retries every 5 s, once the first connection was attempted; not while
+    // TeamSpeak 5 or 6 runs (TsRemoteApps retries by itself).
+    if( triedOnce_ && !usingRemote_ && (code & LH_NOTE_SECOND) && server_action_ == sa_disconnected &&
         tryConnectTimer_.elapsed() >= 5000 )
         openConnection();
     return LH_NOTE_SECOND | LH_QtPlugin::notify(code, param);
@@ -183,6 +205,11 @@ void LH_QtPlugin_TS3::TS3Connected() {
 #ifdef TS3_DEBUG_MESSAGES
     qDebug() << "LH_TS3: Connected";
 #endif
+    if(usingRemote_)
+    {
+        socket_->abort();
+        return;
+    }
     buffer_.clear();
     body_.clear();
     refreshNeeded_ = false;
@@ -230,6 +257,11 @@ void LH_QtPlugin_TS3::TS3Disconnected()
 #ifdef TS3_DEBUG_MESSAGES
     qDebug() << "LH_TS3: Disconnected";
 #endif
+    if(usingRemote_)
+    {
+        server_action_ = sa_disconnected;
+        return;
+    }
     clients_.clear();
     channels_.clear();
     speakers_.clear();
@@ -245,6 +277,11 @@ void LH_QtPlugin_TS3::TS3Disconnected()
 
 void LH_QtPlugin_TS3::TS3ConnectionError(QAbstractSocket::SocketError socketError)
 {
+    if(usingRemote_)
+    {
+        server_action_ = sa_disconnected;
+        return;
+    }
     if(socketError == QAbstractSocket::ConnectionRefusedError)
     {
         server_action_ = sa_disconnected;
@@ -279,6 +316,11 @@ responseResult LH_QtPlugin_TS3::parseResult(QString msg)
 // come at any time, even between the lines of a reply.
 void LH_QtPlugin_TS3::TS3DataReceived()
 {
+    if(usingRemote_)
+    {
+        socket_->readAll();
+        return;
+    }
     buffer_ += socket_->readAll();
     int end;
     while((end = buffer_.indexOf('\n')) >= 0)
@@ -537,7 +579,7 @@ void LH_QtPlugin_TS3::updateTalking(bool force)
 void LH_QtPlugin_TS3::updateStatus(bool isRunning, bool isConnected, bool showChannels, bool showClients)
 {
     setup_connection_details_->setValue(QString("<table style='margin-left:4px'>"
-                                   "<tr><td><img src=':/images/%5.png'/></td><td style='padding-left:5px'>TS3 is %1%2.</td></tr>"
+                                   "<tr><td><img src=':/images/%5.png'/></td><td style='padding-left:5px'>TeamSpeak is %1%2.</td></tr>"
                                    "</table>"
                                    "<hr/>"
                                    "<table style='margin-left:23px'>"
@@ -590,4 +632,89 @@ void LH_QtPlugin_TS3::updateMyDetails()
         setup_nickname_->setValue("");
     }
     emit myDetailsChanged();
+}
+
+// TeamSpeak 5 or 6 changed: copies the server tab in use into the lists that
+// ClientQuery fills for TeamSpeak 3.
+void LH_QtPlugin_TS3::remoteChanged()
+{
+    const TsRemoteApps::State state = remote_->state();
+    setup_ask_again_->setVisible(state == TsRemoteApps::Denied);
+    if(state == TsRemoteApps::Off && !usingRemote_)
+        return;
+
+    channels_.clear();
+    clients_.clear();
+    speakers_.clear();
+    myclid_ = -1;
+
+    if(state == TsRemoteApps::Off)
+    {
+        // TeamSpeak 5 or 6 stopped: back to ClientQuery, for TeamSpeak 3.
+        usingRemote_ = false;
+        authProblem_.clear();
+        updateTalking();
+        updateStatus(false);
+        tryConnectTimer_.restart();
+        return;
+    }
+
+    if(!usingRemote_)
+    {
+        usingRemote_ = true;
+        if(socket_->state() != QAbstractSocket::UnconnectedState)
+            socket_->abort();
+        server_action_ = sa_disconnected;
+    }
+
+    const TsRemoteApps::Server *server = remote_->server();
+    if(server)
+    {
+        myclid_ = server->myClientId;
+        for(auto it = server->channels.cbegin(); it != server->channels.cend(); ++it)
+        {
+            channeldetail channel{};
+            channel.cid = it.key();
+            channel.name = it.value();
+            channels_.insert(channel.cid, channel);
+        }
+        for(auto it = server->clients.cbegin(); it != server->clients.cend(); ++it)
+        {
+            clientdetail client{};
+            client.clid = it.key();
+            client.cid = it->channelId;
+            client.name = it->nickname;
+            client.talking = it->talking;
+            client.inputMuted = it->inputMuted;
+            client.outputMuted = it->outputMuted;
+            client.inputHardware = it->inputHardware ? 1 : 0;
+            client.outputHardware = it->outputHardware ? 1 : 0;
+            clients_.insert(client.clid, client);
+            if(client.talking)
+                speakers_.insert(client.clid, client);
+        }
+    }
+
+    if(state == TsRemoteApps::Waiting)
+        authProblem_ = "it is waiting for you to allow LCDHost: accept its request in TeamSpeak";
+    else if(state == TsRemoteApps::Denied)
+        authProblem_ = "it did not allow LCDHost: click <b>Ask TeamSpeak again</b> to ask again";
+    else
+        authProblem_.clear();
+    updateTalking();
+    updateStatus(true, server != nullptr, server != nullptr, server != nullptr);
+}
+
+void LH_QtPlugin_TS3::remoteKeyChanged(const QString &apiKey)
+{
+    QSettings settings;
+    if(apiKey.isEmpty())
+        settings.remove(remoteKeySetting);
+    else
+        settings.setValue(remoteKeySetting, apiKey);
+}
+
+void LH_QtPlugin_TS3::askAgain()
+{
+    remote_->askAgain();
 }
