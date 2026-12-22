@@ -391,7 +391,7 @@ QString RawInputDevice_win::itemName( int item, int val, int flags )
         {
             TCHAR namebuf[128];
             Q_ASSERT( isKeyboard() );
-            if( GetKeyNameText( item, namebuf, sizeof(namebuf)/sizeof(TCHAR) ) ) return QString::fromUtf16( (ushort*) namebuf );
+            if( GetKeyNameText( item, namebuf, sizeof(namebuf)/sizeof(TCHAR) ) ) return QString::fromWCharArray( namebuf );
             return QString::number(item,16);
         }
         return QString("KeyboardValue:%1").arg(item,4,16,QLatin1Char('0'));
@@ -554,7 +554,7 @@ void RawInputDevice_win::parseName( QString devicename )
         if( RegQueryValueEx( hKey, L"DeviceDesc", NULL, &regtype, (BYTE*) (void*) name, &outsize ) == ERROR_SUCCESS )
         {
             name[(sizeof(name)/sizeof(TCHAR))-1] = 0;
-            name_ = QString::fromUtf16( (const ushort*) name );
+            name_ = QString::fromWCharArray( name );
             // Trim off Vista crap
             if( name_.at(0) == '@' )
             {

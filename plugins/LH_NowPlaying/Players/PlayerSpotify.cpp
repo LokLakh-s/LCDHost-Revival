@@ -107,7 +107,7 @@ void CPlayerSpotify::UpdateData()
                             if((int)qtitle.at(pos).toLatin1() == 0) break;
                         if(pos >= qtitle.length()) pos = -1; else pos--;
 
-                        //std::wstring::size_type pos = title.find(L" – ");
+                        //std::wstring::size_type pos = title.find(L" \u2013 ");
                         if (pos != -1)
 			{
                                 std::wstring artist(title, 0, pos);

@@ -46,6 +46,6 @@ void AppSetupItemHelp::mousePressEvent(QMouseEvent *ev)
 {
     if( ev->button() == Qt::LeftButton )
     {
-        QToolTip::showText( ev->globalPos(), help_, this );
+        QToolTip::showText( ev->globalPosition().toPoint(), help_, this );
     }
 }

@@ -44,11 +44,14 @@ QByteArray WebKitCommand::encode()
     dat << command_;
     switch( command_ )
     {
-    case 'F': // Form. fall through
-    case 'H': dat << html_; // HTML. fall through
-    case 'U': dat << url_; // URL. fall through
-    case 'R': dat << size_; // Resize. fall through
-    case 'P': // Ping. fall through
+    case 'F': // Form.
+    case 'H': dat << html_; // HTML.
+        Q_FALLTHROUGH();
+    case 'U': dat << url_; // URL.
+        Q_FALLTHROUGH();
+    case 'R': dat << size_; // Resize.
+        Q_FALLTHROUGH();
+    case 'P': // Ping.
     case 'S': // Show window.
     case 's': // Hide window.
     // The end marker is a qint32: in Qt 6, "dat << '\n'" writes a single

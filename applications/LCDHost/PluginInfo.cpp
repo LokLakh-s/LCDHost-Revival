@@ -145,7 +145,7 @@ QString PluginInfo::read(const QFileInfo& fi)
         return retv;
 
     QCryptographicHash hash(QCryptographicHash::Sha1);
-    hash.addData(contents.constData(), contents.size());
+    hash.addData(contents);
     sha1_ = hash.result();
 
     QSettings settings;

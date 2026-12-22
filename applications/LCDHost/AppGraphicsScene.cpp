@@ -163,11 +163,11 @@ void AppGraphicsScene::drawBackground( QPainter * painter, const QRectF & rectf 
     QRegion innerregion( scenerect.intersected(rect) );
     QRegion outerregion = region.subtracted( innerregion );
 
-    foreach( QRect orect, outerregion.rects() )
+    for( const QRect &orect : outerregion )
     {
         painter->fillRect( orect, Qt::lightGray );
     }
-    foreach( QRect irect, innerregion.rects() )
+    for( const QRect &irect : innerregion )
     {
         painter->fillRect( irect, Qt::white );
     }

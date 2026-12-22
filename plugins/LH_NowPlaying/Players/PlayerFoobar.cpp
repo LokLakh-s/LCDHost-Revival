@@ -207,10 +207,12 @@ LRESULT CALLBACK CPlayerFoobar::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 
 				// In the format "TITLE ARTIST ALBUM LENGTH RATING" (seperated by \t)
 				WCHAR buffer[1024];
-				MultiByteToWideChar(CP_UTF8, 0, (char*)cds->lpData, cds->cbData, buffer, 1024);
+				int length = MultiByteToWideChar(CP_UTF8, 0, (char*)cds->lpData, cds->cbData, buffer, 1023);
+				buffer[length] = 0;	// the data may come without a terminating null
 				player->m_Artist = buffer;
 
-				WCHAR* token = wcstok(buffer, L"\t");
+				WCHAR* context = NULL;
+				WCHAR* token = wcstok(buffer, L"\t", &context);
 				if (token)
 				{
 					if (wcscmp(token, L" ") == 0)
@@ -222,7 +224,7 @@ LRESULT CALLBACK CPlayerFoobar::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 						player->m_Title = token;
 					}
 				}
-				token = wcstok(NULL, L"\t");
+				token = wcstok(NULL, L"\t", &context);
 				if (token)
 				{
 					if (wcscmp(token, L" ") == 0)
@@ -234,7 +236,7 @@ LRESULT CALLBACK CPlayerFoobar::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 						player->m_Artist = token;
 					}
 				}
-				token = wcstok(NULL, L"\t");
+				token = wcstok(NULL, L"\t", &context);
 				if (token)
 				{
 					if (wcscmp(token, L" ") == 0)
@@ -246,17 +248,17 @@ LRESULT CALLBACK CPlayerFoobar::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 						player->m_Album = token;
 					}
 				}
-				token = wcstok(NULL, L"\t");
+				token = wcstok(NULL, L"\t", &context);
 				if (token)
 				{
 					player->m_Duration = _wtoi(token);
 				}
-				token = wcstok(NULL, L"\t");
+				token = wcstok(NULL, L"\t", &context);
 				if (token)
 				{
 					player->m_Rating = _wtoi(token);
 				}
-				token = wcstok(NULL, L"\t");
+				token = wcstok(NULL, L"\t", &context);
 				if (token && wcscmp(token, player->m_FilePath.c_str()) != 0)
 				{
 					// If different file
@@ -274,7 +276,7 @@ LRESULT CALLBACK CPlayerFoobar::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPAR
 						player->FindLyrics();
 					}
 				}
-				token = wcstok(NULL, L"\t");
+				token = wcstok(NULL, L"\t", &context);
 				if (token)
 				{
 					switch (_wtoi(token))

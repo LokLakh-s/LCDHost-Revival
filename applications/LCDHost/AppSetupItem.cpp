@@ -848,7 +848,7 @@ bool AppSetupItem::isXmlSafe() const
 {
     QVariant value = val_;
     if( !value.canConvert<QString>() ) return false;
-    if( !value.convert( QVariant::String ) ) return false;
+    if( !value.convert( QMetaType(QMetaType::QString) ) ) return false;
     QString str = value.toString();
     for( int i = 0; i < str.size(); ++i )
     {
@@ -932,8 +932,8 @@ bool AppSetupItem::load( QXmlStreamReader & stream )
             }
             if( stream.name() == "value" )
             {
-                QVariant::Type vartype = QVariant::nameToType( stream.attributes().value("type").toString().toLatin1().constData() );
-                if( vartype != QVariant::Invalid ) val_ = QVariant( vartype );
+                const QMetaType vartype = QMetaType::fromName( stream.attributes().value("type").toString().toLatin1() );
+                if( vartype.isValid() ) val_ = QVariant( vartype );
                 val_.setValue( stream.readElementText() );
                 if( stream.error() )
                     qDebug() << "AppSetupItem::load(): invalid value for" << objectName() << "at line" << stream.lineNumber();

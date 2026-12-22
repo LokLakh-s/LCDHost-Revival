@@ -1848,7 +1848,7 @@ void MainWindow::run() {
     case kStateStopPluginsStopped: {
       QList<AppLibrary*> plugin_list(plugins_->findChildren<AppLibrary *>());
       if (!plugin_list.isEmpty()) {
-        qWarning("%d plugins still loaded:\n", plugin_list.size());
+        qWarning("%d plugins still loaded:\n", int(plugin_list.size()));
         foreach(AppLibrary* app_library, plugin_list) {
           qWarning() << app_library->id() << "still loaded";
           app_library->term();

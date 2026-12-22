@@ -308,6 +308,7 @@ QImage LH_Dial::getFace()
         break;
     case 2: // Gradient Fill
         faceCode = QString("%1;%2;").arg(colString(setup_face_fillcolor1_->value())).arg(colString(setup_face_fillcolor2_->value()));
+        Q_FALLTHROUGH();
     case 1: // Line
         faceCode = QString("%1,%2;%3,%4;").arg(w).arg(h).arg(maxDegrees()).arg(startDegrees()) + faceCode;
         faceCode += QString("%1;%2;%3;%4;").arg(colString(setup_bgcolor_->value())).arg(colString(setup_face_pencolor_->value())).arg(setup_face_ticks_->value()).arg(colString(setup_face_tickcolor_->value()));
@@ -850,6 +851,7 @@ void LH_Dial::paintImage(QPainter& painter, QImage srcImage, RotationType rotati
         //ROT_CENTER is a special case that doesn't use the dial's dimensions, but rather uses the dimensions of srcImage.
         x = (srcImage.width()/2.0);
         y = (srcImage.height()/2.0);
+        Q_FALLTHROUGH();
     case ROT_FACE:
     case ROT_NEEDLE:
         qreal A = (x!=0? qAtan(y/x) : M_PI/2);

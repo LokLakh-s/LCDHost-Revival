@@ -335,7 +335,8 @@ void LH_CursorController::persistSelection()
     {
         QString selString = QString("%1,%2,%3,%4,%5").arg(cursor_data_.x).arg(cursor_data_.y).arg(cursor_data_.selState).arg(cursor_data_.selX).arg(cursor_data_.selY);
         QFile persistFile ( setup_persistent_file_->value().absoluteFilePath() );
-        persistFile.open(QIODevice::WriteOnly|QFile::Truncate);
+        if (!persistFile.open(QIODevice::WriteOnly|QFile::Truncate))
+            return;
         persistFile.write(selString.toUtf8());
         persistFile.close();
     }
@@ -347,7 +348,8 @@ void LH_CursorController::loadPersistedSelection()
     if (setup_persistent_file_->value().isFile())
     {
         QFile persistFile ( setup_persistent_file_->value().absoluteFilePath() );
-        persistFile.open(QIODevice::ReadOnly);
+        if (!persistFile.open(QIODevice::ReadOnly))
+            return;
         QString selString = QString(persistFile.readAll());
         persistFile.close();
 

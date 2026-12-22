@@ -44,6 +44,8 @@ Versions up to 0.0.38 were released by the original author; see the
   of characters).
 - Monitoring: a graph recognises the sensor group it draws by an identifier
   that no longer cuts a 64-bit address in half.
+- Now Playing: track information from foobar2000 that arrives without a
+  terminating null is no longer read past its end.
 
 ### Changed
 

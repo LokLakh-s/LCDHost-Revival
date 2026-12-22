@@ -391,15 +391,11 @@ static lh_class class_image =
 ** as exported by the shared library (DLL).
 **************************************************************************/
 
-#ifdef Q_DECL_EXPORT
+#if defined(Q_DECL_EXPORT)
 # define EXPORT Q_DECL_EXPORT
-#endif
-
-#ifdef _MSC_VER
+#elif defined(_MSC_VER)
 # define EXPORT __declspec(dllexport)
-#endif
-
-#ifndef EXPORT
+#else
 # define EXPORT
 #endif
 

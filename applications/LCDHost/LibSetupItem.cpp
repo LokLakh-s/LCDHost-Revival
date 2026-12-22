@@ -92,7 +92,7 @@ LibSetupItem::LibSetupItem( const lh_setup_item * item ) :
         else val_ = QString();
         break;
     case lh_type_image_png:
-        val_ = QImage::fromData( (uchar*) item->data.s, item->param.size, "PNG" );
+        val_ = QImage::fromData( QByteArrayView( item->data.s, qsizetype(item->param.size) ), "PNG" );
         break;
     case lh_type_image_qimage:
         if( item->data.s ) val_ = *(static_cast<QImage*>((void*)item->data.s));

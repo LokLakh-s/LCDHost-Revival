@@ -182,7 +182,7 @@ void LH_QtPlugin_LCoreReboot::rebootLCore()
                     NULL,
                     SW_SHOWMINNOACTIVE
                     );
-        qDebug() << "LCoreReboot:" << restartlcore_path_ << "code" << (int)hInst;
+        qDebug() << "LCoreReboot:" << restartlcore_path_ << "code" << qintptr(hInst);
 #endif
     }
 }
@@ -200,7 +200,7 @@ void LH_QtPlugin_LCoreReboot::launchLCore()
                 NULL,
                 SW_SHOWMINNOACTIVE
                 );
-    qDebug("LCoreReboot: LCore restart %s code %ld\n", ((int)hInst > 32) ? "succeeded" : "failed", (long int)hInst);
+    qDebug("LCoreReboot: LCore restart %s code %lld\n", (qintptr(hInst) > 32) ? "succeeded" : "failed", (long long)qintptr(hInst));
 #endif
 }
 

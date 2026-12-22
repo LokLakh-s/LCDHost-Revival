@@ -88,7 +88,7 @@ void AppSetupColorInfo::setValue( int n )
 
 void AppSetupColorInfo::setColorName( QString s )
 {
-    color_.setNamedColor( s );
+    color_ = QColor::fromString( s );
     if( color_.isValid() )
     {
         coloralpha_->setValue( color_.alpha() );

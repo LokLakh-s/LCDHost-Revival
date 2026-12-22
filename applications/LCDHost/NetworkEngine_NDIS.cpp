@@ -133,7 +133,7 @@ NetworkEngine_NDIS::NetworkEngine_NDIS()
                                      (PUCHAR)wszBuf, &dwDataLen ) == ERROR_SUCCESS && dwType == REG_SZ )
                 {
                     /* find the service name in our list */
-                    servicename = QString::fromUtf16( (const ushort*)wszBuf );
+                    servicename = QString::fromWCharArray( wszBuf );
                     skip_it = false;
                     foreach( NDIS_Adapter *adapter, list_ )
                     {
@@ -158,7 +158,7 @@ NetworkEngine_NDIS::NetworkEngine_NDIS()
                 dwDataLen = sizeof( wszBuf );
                 if( RegQueryValueExW( hKeyAdapter, L"Description", NULL, &dwType, (PUCHAR)wszBuf, &dwDataLen ) == ERROR_SUCCESS )
                 {
-                    description = QString::fromUtf16( (const ushort*)wszBuf );
+                    description = QString::fromWCharArray( wszBuf );
                 }
 
                 /* not open, or not previously seen, find a free spot */

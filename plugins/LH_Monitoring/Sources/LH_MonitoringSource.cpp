@@ -65,19 +65,15 @@ void LH_MonitoringSource::clearSensors()
             if(setupItems_.contains(key))
                 updateValueItem(key, 0);
 
-            foreach(SensorItem item, group.items)
+            for(const SensorItem &item : group.items)
             {
                 key = getLinkPath(type.name, group.name, item.name);
                 if(setupItems_.contains(key))
                     updateValueItem(key, "N/A");
                 if(setupItems_.contains(key+"/String"))
                     updateValueItem(key+"/String", "N/A");
-
-                item.clear();
             }
-            group.items.clear();
         }
-        type.groups.clear();
     }
     sensors_.clear();
 }
@@ -168,7 +164,7 @@ void LH_MonitoringSource::updateValueItem(QString key, QVariant val, QMetaType::
         if(setupTypes_.contains(key))
             valueType = getValueType(key);
         else
-            valueType = (QMetaType::Type)val.type();
+            valueType = QMetaType::Type(val.typeId());
     }
 
     if(setupItems_.contains(key))
@@ -274,7 +270,7 @@ void LH_MonitoringSource::updateAggregates(QString type, QString group)
     if(sensorItems.count()!=0)
     {
         QString units = sensorItems[0].units;
-        foreach(SensorItem item, sensorItems)
+        for(const SensorItem &item : sensorItems)
             Q_ASSERT_X(units == item.units, "LH_MonitoringSource::updateAggregates", QString("Inconsistent Units: [%1] vs. [%2]").arg(units).arg(item.units).toLocal8Bit() );
     }
 
@@ -290,7 +286,7 @@ void LH_MonitoringSource::updateAggregates(QString type, QString group)
     QVariantMap jobject;
 
     // calculate aggregates
-    foreach(SensorItem item, sensorItems)
+    for(const SensorItem &item : sensorItems)
         if(!item.aggregate)
         {
             QVariant val = getValueItem(getLinkPath(type, group, item.name));
@@ -388,13 +384,13 @@ QStringList LH_MonitoringSource::getItems(QString type, QString group, bool incl
     {
         SensorGroup sensorGroup = sensors_[type].groups[group];
 
-        foreach(SensorItem sensorItem, sensorGroup.items)
+        for(const SensorItem &sensorItem : sensorGroup.items)
             if(!sensorItem.aggregate)
                 itmList.append(sensorItem.name);
         itmList.sort();
 
         QStringList aggList;
-        foreach(SensorItem sensorItem, sensorGroup.items)
+        for(const SensorItem &sensorItem : sensorGroup.items)
             if(sensorItem.aggregate && (!sensorItem.group || includeGroups))
                 aggList.append(sensorItem.name);
         aggList.sort();
@@ -444,7 +440,7 @@ QVariantMap LH_MonitoringSource::getMonitoringOptions()
         foreach(SensorGroup group, type.groups)
         {
             QVariantList items;
-            foreach(SensorItem item, group.items)
+            for(const SensorItem &item : group.items)
                 items.append(item.name);
             groups.insert(group.name, items);
         }

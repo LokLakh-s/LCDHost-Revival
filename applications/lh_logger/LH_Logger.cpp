@@ -48,7 +48,7 @@ QString LH_Logger::Win32Message(int dw) {
         (LPTSTR) &lpMsgBuf,
         0, NULL );
 
-  s = QString::fromUtf16( (const ushort*) lpMsgBuf ).trimmed();
+  s = QString::fromWCharArray( (const wchar_t*) lpMsgBuf ).trimmed();
   LocalFree(lpMsgBuf);
   return s;
 }

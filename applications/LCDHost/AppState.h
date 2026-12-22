@@ -20,6 +20,9 @@
 #ifndef APPSTATE_H
 #define APPSTATE_H
 
+// Qt first: lh_systemstate.h only defines Q_INT64_C and qint64 when Qt has not.
+#include <QtGlobal>
+
 #include "lh_plugin.h"
 #include "lh_systemstate.h"
 

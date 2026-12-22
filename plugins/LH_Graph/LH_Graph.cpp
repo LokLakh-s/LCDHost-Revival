@@ -515,6 +515,7 @@ void LH_Graph::drawSingle(int lineID)
                     *img = bgImg_;
                     break;
                 }
+                Q_FALLTHROUGH(); // no image: transparent background
             case Background_None:
                 img->fill(PREMUL(QColor(0,0,0,0).rgba()));
                 break;
