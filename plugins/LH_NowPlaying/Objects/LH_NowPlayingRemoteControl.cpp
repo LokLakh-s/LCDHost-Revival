@@ -20,6 +20,16 @@
 #include "LH_NowPlayingRemoteControl.h"
 #include <QRegularExpression>
 #include <QProcess>
+#include <QSettings>
+
+#ifdef Q_OS_WIN
+#include <shellapi.h>
+#endif
+
+// The absolute paths of the player applications the user allowed.
+static const char *const allowedProgramsKey = "LH_NowPlaying/AllowedPrograms";
+// Settings of the window only, never saved nor linked.
+static const int LH_FLAG_UI = LH_FLAG_NOSAVE_DATA | LH_FLAG_NOSAVE_LINK | LH_FLAG_NOSOURCE | LH_FLAG_NOSINK;
 
 LH_PLUGIN_CLASS(LH_NowPlayingRemoteControl)
 
@@ -67,6 +77,13 @@ LH_NowPlayingRemoteControl::LH_NowPlayingRemoteControl()
     connect( setup_input_open_, SIGNAL(input(QString,int,int)), this, SLOT(controlOpenClick()) );
 
     setup_player_file_ = new LH_Qt_QFileInfo(this, "Player Application", QFileInfo(), LH_FLAG_NOSOURCE | LH_FLAG_NOSINK);
+
+    setup_blocked_ = new LH_Qt_QString(this, "Blocked", "", LH_FLAG_READONLY | LH_FLAG_HIDDEN | LH_FLAG_UI);
+    setup_blocked_->setHelp("This layout tried to start a program. "
+                            "LCDHost only does this once you allow it: check the program, then click <b>Allow this program</b>. "
+                            "The approval is remembered on this computer for this exact program.");
+    setup_allow_ = new LH_Qt_QString(this, "^AllowBlocked", "Allow this program", LH_FLAG_HIDDEN | LH_FLAG_UI, lh_type_string_button);
+    connect( setup_allow_, SIGNAL(changed()), this, SLOT(allowBlocked()) );
 }
 
 void LH_NowPlayingRemoteControl::controlPlayPauseClick()
@@ -125,11 +142,38 @@ void LH_NowPlayingRemoteControl::controlOpenClick()
     if(!exe.isFile())
     {
         qWarning() << "LH_NowPlaying: Unable to find player application. Launch aborted.";
-    } else {
-        if(isElevated)
-            ShellExecuteA(0, "runas", exe.absoluteFilePath().toUtf8().constData(), 0, 0, SW_SHOWNORMAL);
-        else
-            ShellExecuteA(0, "open", exe.absoluteFilePath().toUtf8().constData(), 0, 0, SW_SHOWNORMAL);
+        return;
     }
+
+    const QString program = exe.absoluteFilePath();
+    if (!QSettings().value(allowedProgramsKey).toStringList().contains(program))
+    {
+        qWarning() << "LH_NowPlaying: blocked" << program << "until it is allowed in the settings of the Remote Control";
+        blockedProgram_ = program;
+        setup_blocked_->setValue(program);
+        setup_blocked_->setVisible(true);
+        setup_allow_->setVisible(true);
+        return;
+    }
+#ifdef Q_OS_WIN
+    ShellExecuteW(0, isElevated ? L"runas" : L"open", reinterpret_cast<LPCWSTR>(program.utf16()), 0, 0, SW_SHOWNORMAL);
+#else
+    QProcess::startDetached(program, QStringList());
+#endif
+}
+
+void LH_NowPlayingRemoteControl::allowBlocked()
+{
+    if (blockedProgram_.isEmpty())
+        return;
+    QSettings settings;
+    QStringList allowed = settings.value(allowedProgramsKey).toStringList();
+    if (!allowed.contains(blockedProgram_))
+        allowed.append(blockedProgram_);
+    settings.setValue(allowedProgramsKey, allowed);
+    blockedProgram_.clear();
+    setup_blocked_->setValue("");
+    setup_blocked_->setVisible(false);
+    setup_allow_->setVisible(false);
 }
 

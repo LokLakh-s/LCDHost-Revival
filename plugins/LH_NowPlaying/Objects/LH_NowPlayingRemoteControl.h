@@ -21,9 +21,6 @@
 #define LH_NOWPLAYINGREMOTECONTROL_H
 
 #include <QDateTime>
-#include <stdio.h>
-#include <windows.h>
-#include <shellapi.h>
 
 #include <LH_QtInstance.h>
 #include <LH_Qt_InputState.h>
@@ -33,16 +30,10 @@
 class LH_NowPlayingRemoteControl : public LH_QtInstance
 {
     Q_OBJECT
-    QString getLastErrorMessage()
-    {
-        DWORD dwError;
-        wchar_t errBuf[256];
 
-        dwError = GetLastError();
-        FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, NULL, dwError, MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)errBuf, DWORD(sizeof(errBuf)/sizeof(errBuf[0])),NULL);
-
-        return QString("Err Code: %1 - %2").arg(dwError).arg(QString::fromWCharArray(errBuf));
-    }
+    // The player application comes from the layout: it only starts once the
+    // user allowed that program here, as for the actions of the Cursor plugin.
+    QString blockedProgram_;
 
 protected:
     LH_Qt_InputState *setup_input_play_pause_;
@@ -54,6 +45,8 @@ protected:
     LH_Qt_InputState *setup_input_close_;
     LH_Qt_InputState *setup_input_open_;
     LH_Qt_QFileInfo *setup_player_file_;
+    LH_Qt_QString *setup_blocked_;
+    LH_Qt_QString *setup_allow_;
 
 public:
     LH_NowPlayingRemoteControl();
@@ -69,6 +62,7 @@ public slots:
     void controlOpenClick();
     void controlRepeatClick();
     void controlShuffleClick();
+    void allowBlocked();
 
 };
 

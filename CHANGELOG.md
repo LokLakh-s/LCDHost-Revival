@@ -104,6 +104,14 @@ Versions up to 0.0.38 were released by the original author; see the
 ### Added
 
 - Now Playing (Windows 10 and later): any player that shows what it plays in
+### Security
+
+- Now Playing Remote Control: **Open Player** no longer starts the program
+  that a layout names without your approval, as for the Cursor actions: the
+  program is blocked and written to the log, and the settings of the Remote
+  Control show it with an **Allow this program** button. The approval is
+  stored on your computer for that program, never in the layout.
+
   the media overlay of Windows (Spotify, web browsers, Media Player, Apple
   Music, MusicBee...) is read through the system media sessions: title,
   artist, album, cover art, position, and the play, pause, stop, next and
