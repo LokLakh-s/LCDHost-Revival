@@ -71,7 +71,6 @@ void AppTreeView::mousePressEvent(QMouseEvent *event)
 
 void AppTreeView::startDrag( Qt::DropActions supportedActions )
 {
-    QRect rect;
     QModelIndexList indexes;
     QMimeData *data;
     QDrag *drag;

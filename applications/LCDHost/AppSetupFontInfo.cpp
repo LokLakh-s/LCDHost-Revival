@@ -106,13 +106,12 @@ void AppSetupFontInfo::setEnabled(bool b)
 
 void AppSetupFontInfo::fillSizeBox()
 {
-    QFontDatabase db;
     QList<int> sizelist;
     int index = 0;
     int pointsize = font_.pointSize();
     fontsize_->clear();
-    sizelist = db.pointSizes( font_.family(), db.styleString(font_) );
-    if( sizelist.isEmpty() ) sizelist = db.standardSizes();
+    sizelist = QFontDatabase::pointSizes( font_.family(), QFontDatabase::styleString(font_) );
+    if( sizelist.isEmpty() ) sizelist = QFontDatabase::standardSizes();
     foreach( int i, sizelist )
     {
         fontsize_->addItem( QString::number(i) );

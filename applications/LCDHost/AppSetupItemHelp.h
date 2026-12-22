@@ -34,9 +34,9 @@ class AppSetupItemHelp : public QLabel
 
 public:
     explicit AppSetupItemHelp( QString help, QWidget *parent = 0 );
-    void enterEvent(QEvent *);
-    void leaveEvent(QEvent *);
-    void mousePressEvent(QMouseEvent *ev);
+    void enterEvent(QEnterEvent *) override;
+    void leaveEvent(QEvent *) override;
+    void mousePressEvent(QMouseEvent *ev) override;
 
 signals:
     void clicked( QVariant pt );

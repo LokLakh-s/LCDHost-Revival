@@ -63,8 +63,9 @@ public:
     {
         if( !code || code&LH_NOTE_NET )
         {
-            bool needrender = setValue( state()->net_cur_in ) | setMax( state()->net_max_in ); // bitwise OR - we need both to execute!
-            if( needrender ) callback(lh_cb_render,NULL);
+            const bool value_changed = setValue( state()->net_cur_in );
+            const bool max_changed = setMax( state()->net_max_in );
+            if( value_changed || max_changed ) callback(lh_cb_render,NULL);
         }
         return LH_TextNumber::notify(code,param) | LH_NOTE_SECOND;
     }

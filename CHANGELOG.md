@@ -52,6 +52,7 @@ Versions up to 0.0.38 were released by the original author; see the
 
 ### Fixed
 
+- The help icon of a setting lights up again when the pointer is over it.
 - TeamSpeak: works with TeamSpeak 3.1.3 and later, which only answer
   programs that give the API key of their ClientQuery plugin. Enter it in
   **API Key** in the settings of the TeamSpeak plugin (TeamSpeak: Tools >

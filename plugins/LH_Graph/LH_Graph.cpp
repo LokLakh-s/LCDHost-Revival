@@ -1097,12 +1097,13 @@ void LH_Graph::updateSelectedLine()
 
 void LH_Graph::updateLabelSelection()
 {
-    setup_hide_when_empty_->setFlag(LH_FLAG_HIDDEN, !(setup_show_y_max_->value() | setup_show_y_min_->value()));
-    setup_show_real_limits_->setFlag(LH_FLAG_HIDDEN, !(setup_show_y_max_->value() | setup_show_y_min_->value()));
-    setup_y_labels_right_->setFlag(LH_FLAG_HIDDEN, !(setup_show_y_max_->value() | setup_show_y_min_->value()));
-    setup_label_font_->setFlag(LH_FLAG_HIDDEN, !(setup_show_y_max_->value() | setup_show_y_min_->value()));
-    setup_label_color_->setFlag(LH_FLAG_HIDDEN, !(setup_show_y_max_->value() | setup_show_y_min_->value()));
-    setup_label_shadow_->setFlag(LH_FLAG_HIDDEN, !(setup_show_y_max_->value() | setup_show_y_min_->value()));
+    const bool no_labels = !setup_show_y_max_->value() && !setup_show_y_min_->value();
+    setup_hide_when_empty_->setFlag(LH_FLAG_HIDDEN, no_labels);
+    setup_show_real_limits_->setFlag(LH_FLAG_HIDDEN, no_labels);
+    setup_y_labels_right_->setFlag(LH_FLAG_HIDDEN, no_labels);
+    setup_label_font_->setFlag(LH_FLAG_HIDDEN, no_labels);
+    setup_label_color_->setFlag(LH_FLAG_HIDDEN, no_labels);
+    setup_label_shadow_->setFlag(LH_FLAG_HIDDEN, no_labels);
 }
 
 void LH_Graph::clear(qreal newMin, qreal newMax, bool newGrow)

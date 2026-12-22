@@ -62,7 +62,9 @@ public:
     {
         if( !code || code&LH_NOTE_MEM )
         {
-            if( setValue( state()->mem_data.tot_phys ) | setMax( state()->mem_data.tot_phys ) )
+            const bool value_changed = setValue( state()->mem_data.tot_phys );
+            const bool max_changed = setMax( state()->mem_data.tot_phys );
+            if( value_changed || max_changed )
                 callback(lh_cb_render,NULL);
         }
         return LH_TextNumber::notify(code,param) | LH_NOTE_MEM;

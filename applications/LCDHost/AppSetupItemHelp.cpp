@@ -32,7 +32,7 @@ AppSetupItemHelp::AppSetupItemHelp( QString s, QWidget *parent ) : QLabel(parent
     setFixedWidth(16);
 }
 
-void AppSetupItemHelp::enterEvent(QEvent *)
+void AppSetupItemHelp::enterEvent(QEnterEvent *)
 {
     setPixmap( icon_.pixmap(16,QIcon::Active,QIcon::On) );
 }
