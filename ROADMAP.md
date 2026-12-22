@@ -35,7 +35,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   - ✅ libusbx 1.0.15 → libusb, signal11 HIDAPI → libusb/hidapi.
   - ✅ TagLib 1.7 → TagLib 2, and drop the bundled zlib 1.2.5 (known
     vulnerabilities).
-- ⬜ Replace in-house helpers with Qt equivalents: `codeleap/json` →
+- ✅ Replace in-house helpers with Qt equivalents: `codeleap/json` →
   `QJsonDocument`.
 - ✅ DataViewer: stop using a layout-provided string as a `printf` format.
 - ✅ **Stop redistributing proprietary SDKs**: let developers point the build

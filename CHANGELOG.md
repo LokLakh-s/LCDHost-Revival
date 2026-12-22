@@ -42,6 +42,8 @@ Versions up to 0.0.38 were released by the original author; see the
 - Windows error messages of Now Playing, DriveStats and LCore Reboot no
   longer risk overflowing their buffer (its size was given in bytes instead
   of characters).
+- Monitoring: a graph recognises the sensor group it draws by an identifier
+  that no longer cuts a 64-bit address in half.
 
 ### Changed
 
@@ -49,6 +51,8 @@ Versions up to 0.0.38 were released by the original author; see the
   names of its members, and its events are found in its type library at
   run time; the proprietary iTunes COM SDK headers are gone from the
   repository. Without events, LCDHost polls iTunes instead.
+- Weather, Monitoring, DriveStats and Cursor read and write their data with
+  Qt's JSON support; the bundled `codeleap/json` library is removed.
 
 ## [0.4.0] - 2026-12-22
 

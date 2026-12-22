@@ -19,6 +19,8 @@
 
 #include "LH_MonitoringObject.h"
 #include <limits>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <typeinfo>
 
 LH_MonitoringObject::LH_MonitoringObject(LH_QtObject *object, monitoringDataMode dataMode, bool includeGroups, bool adaptiveUnitsAllowed)
@@ -58,7 +60,7 @@ LH_MonitoringObject::LH_MonitoringObject(LH_QtObject *object, monitoringDataMode
     setup_value_units_->setOrder(-3);
     setup_value_str_ = new LH_Qt_QString(object, "Value (String)", "N/A", LH_FLAG_LINKOBJECT_VISIBILITY | LH_FLAG_NOSAVE_LINK | LH_FLAG_NOSAVE_DATA);
     setup_value_str_->setOrder(-3);
-    setup_value_ptr_ = new LH_Qt_int(object, "Value (ArrayPtr)", 0, std::numeric_limits<qreal>::min(), std::numeric_limits<qreal>::max(), LH_FLAG_LINKOBJECT_VISIBILITY | LH_FLAG_NOSAVE_LINK | LH_FLAG_NOSAVE_DATA);
+    setup_value_ptr_ = new LH_Qt_int(object, "Value (ArrayPtr)", 0, std::numeric_limits<int>::min(), std::numeric_limits<int>::max(), LH_FLAG_LINKOBJECT_VISIBILITY | LH_FLAG_NOSAVE_LINK | LH_FLAG_NOSAVE_DATA);
     setup_value_ptr_->setOrder(-3);
     setup_value_valid_ = new LH_Qt_bool(object, "Value (Valid)", false, LH_FLAG_LINKOBJECT_VISIBILITY | LH_FLAG_NOSAVE_LINK | LH_FLAG_NOSAVE_DATA);
     setup_value_valid_->setOrder(-3);
@@ -524,7 +526,10 @@ SensorGroup* LH_MonitoringObject::selectedSensorGroup(bool *ok)
 
 QVector<qreal> LH_MonitoringObject::getValuesVector(bool hasDead, qreal deadVal, bool &ok, QStringList *names)
 {
-    QVariantMap jvalues = Json::parse(setup_value_str_->value(), ok).toMap();
+    QJsonParseError error;
+    const QJsonDocument doc = QJsonDocument::fromJson(setup_value_str_->value().toUtf8(), &error);
+    ok = error.error == QJsonParseError::NoError && doc.isObject();
+    QVariantMap jvalues = doc.object().toVariantMap();
     QVector<qreal> currVals;
     if(ok)
     {

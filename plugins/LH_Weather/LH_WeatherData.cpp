@@ -19,6 +19,9 @@
 
 #include "LH_WeatherData.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
+
 weatherData::weatherData() :
     isNight(false),
     forecastDays(5)
@@ -28,7 +31,10 @@ weatherData::weatherData(QString jsonData, bool& ok):
   isNight(false),
   forecastDays(5)
 {
-    QVariantMap jobject = Json::parse(jsonData, ok).toMap();
+    QJsonParseError error;
+    const QJsonDocument doc = QJsonDocument::fromJson(jsonData.toUtf8(), &error);
+    ok = error.error == QJsonParseError::NoError && doc.isObject();
+    QVariantMap jobject = doc.object().toVariantMap();
     if(ok)
     {
         QVariantMap locationMap = jobject["location"].toMap();
@@ -142,5 +148,5 @@ QString weatherData::serialize()
         jobject.insert(QString("forecast_%1").arg(i),forecastMap[i]);
     jobject.insert("url",url);
 
-    return QString::fromUtf8(Json::serialize(jobject));
+    return QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(jobject)).toJson(QJsonDocument::Compact));
 }

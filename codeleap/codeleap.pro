@@ -1,3 +1,3 @@
 TEMPLATE = subdirs
 CONFIG += ordered
-SUBDIRS += json DataCollection SimpleTranslator ConditionalFormatting
+SUBDIRS += DataCollection SimpleTranslator ConditionalFormatting

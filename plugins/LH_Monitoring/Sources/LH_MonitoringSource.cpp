@@ -20,8 +20,9 @@
 #include "LH_MonitoringSource.h"
 #include "../LH_QtMonitoringPlugin.h"
 
-#include "json.h"
 #include <QDebug>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <algorithm>
 #include <limits>
 #include <typeinfo>
@@ -119,7 +120,7 @@ void LH_MonitoringSource::updateValue(QString type, QString group, QString item,
             sensors_[type].groups.insert(group, sensorGroup);
 
             QString key = getLinkPath(type, group, "__array_ptr");
-            updateValueItem(key, QVariant((int)&(sensors_[type].groups[group].items)), QMetaType::Int, "private/pointer");
+            updateValueItem(key, QVariant(dataLinesId(&sensors_[type].groups[group].items)), QMetaType::Int, "private/pointer");
         }
 
         // add sensor item, if required
@@ -316,7 +317,7 @@ void LH_MonitoringSource::updateAggregates(QString type, QString group)
     if(count>1)
     {
         QString commonName = (group == ""? type : group);
-        QString jsonData = QString::fromUtf8(Json::serialize(jobject));
+        QString jsonData = QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(jobject)).toJson(QJsonDocument::Compact));
         avg = qRound((avg*10.0) / count)/10.0;
         updateValue(type, group, QString("Average %1").arg(commonName), avg     , def, true, false);
         updateValue(type, group, QString("Minimum %1").arg(commonName), min     , def, true, false);
@@ -456,7 +457,7 @@ QVariantMap LH_MonitoringSource::getMonitoringOptions()
 // afterUpdate: actions performed after an update is complete
 void LH_MonitoringSource::afterUpdate()
 {
-    QString currentOptionsData = QString::fromUtf8(Json::serialize(getMonitoringOptions()));
+    QString currentOptionsData = QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(getMonitoringOptions())).toJson(QJsonDocument::Compact));
     if (optionsData_ != currentOptionsData)
     {
         optionsData_ = currentOptionsData;

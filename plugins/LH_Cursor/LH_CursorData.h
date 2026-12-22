@@ -26,7 +26,8 @@
 #include <QVariant>
 #include <QVariantMap>
 #include <QDateTime>
-#include "json.h"
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "LH_Qt_QString.h"
 
 extern QHash<QString, QString> postback_data;
@@ -110,10 +111,12 @@ public:
 
     bool deserialize(QString jsonData)
     {
-        bool ok;
-        QVariantMap jobject = Json::parse(jsonData, ok).toMap();
+        QJsonParseError error;
+        const QJsonDocument doc = QJsonDocument::fromJson(jsonData.toUtf8(), &error);
+        const bool ok = error.error == QJsonParseError::NoError && doc.isObject();
         if(ok)
         {
+            const QVariantMap jobject = doc.object().toVariantMap();
             x = jobject["x"].toInt();
             y = jobject["y"].toInt();
             active = jobject["active"].toBool();
@@ -170,7 +173,7 @@ public:
         jobject.insert("range", rangeMap);
 
 
-        return QString::fromUtf8(Json::serialize(jobject));
+        return QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(jobject)).toJson(QJsonDocument::Compact));
     }
 
     QString getState(QStringList mycoords, bool &newSelected, bool &newActive)

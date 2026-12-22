@@ -5,6 +5,5 @@
 include($$PWD/LH_Cursor.pro)
 
 #include($$PWD/../codeleap/ConditionalFormatting/ConditionalFormatting.pri)
-#include($$PWD/../codeleap/json/json.pri)
 
 

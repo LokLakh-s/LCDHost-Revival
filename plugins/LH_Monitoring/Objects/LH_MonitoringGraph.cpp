@@ -126,7 +126,7 @@ QImage *LH_MonitoringGraph::render_qimage( int w, int h )
 {
     if(QImage *img = LH_Graph::render_qimage(w, h))
     {
-        if(setup_value_ptr_->value()==(int)(externalSource()))
+        if(setup_value_ptr_->value()==dataLinesId(externalSource()))
             drawAll();
         return img;
     }

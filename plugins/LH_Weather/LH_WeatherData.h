@@ -23,7 +23,6 @@
 #include <QString>
 #include <QVariant>
 #include <QVariantMap>
-#include "json.h"
 
 struct locationData
 {

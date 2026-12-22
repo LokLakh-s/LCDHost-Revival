@@ -36,7 +36,6 @@
 #include "LH_Qt_QSlider.h"
 
 #include "DataCollection.h"
-#include "json.h"
 
 typedef struct {bool exists; qreal value;} OptionalValue;
 inline bool operator==(OptionalValue v1, OptionalValue v2) { return v1.exists == v2.exists && v1.value == v2.value; }
@@ -46,6 +45,10 @@ inline bool operator==(minmax v1, minmax v2) { return v1.minimum == v2.minimum &
 typedef DataLine SensorItem ;
 
 typedef struct {QString name; DataLineCollection items; minmax limits;} SensorGroup;
+
+// Identifies a group's data lines in the published "__array_ptr" value, so a
+// graph can tell whether it draws them; only compared, never dereferenced.
+inline int dataLinesId(const DataLineCollection *lines) { return int(qHash(quintptr(lines))); }
 typedef QHash<QString, SensorGroup> SensorGroups;
 typedef struct {QString name; SensorGroups groups;} SensorType;
 typedef QHash<QString, SensorType> SensorTypes;

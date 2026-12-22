@@ -20,6 +20,9 @@
 #include "LH_MonitoringSources.h"
 #include "../LH_QtMonitoringPlugin.h"
 
+#include <QJsonDocument>
+#include <QJsonObject>
+
 LH_MonitoringSources* getDataSources()
 {
     if (LH_QtMonitoringPlugin* plugin = qobject_cast<LH_QtMonitoringPlugin*>(lh_plugin())) {
@@ -114,6 +117,6 @@ void LH_MonitoringSources::refreshMonitoringOptions()
         if(source->enabled())
             options.insert(source->appName(),source->getMonitoringOptions());
 
-    QString jsonData = QString::fromUtf8(Json::serialize(options));
+    QString jsonData = QString::fromUtf8(QJsonDocument(QJsonObject::fromVariantMap(options)).toJson(QJsonDocument::Compact));
     setup_monitoring_options_->setValue(jsonData);
 }

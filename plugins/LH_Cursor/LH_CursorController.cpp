@@ -23,7 +23,6 @@
  **/
 
 #include "LH_CursorController.h"
-#include "json.h"
 
 #include <QDebug>
 #include <QRegularExpression>

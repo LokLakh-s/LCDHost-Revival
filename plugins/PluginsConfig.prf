@@ -20,10 +20,6 @@ cf {
     include($$CODELEAP/ConditionalFormatting/ConditionalFormatting.pri)
 }
 
-json {
-    include($$CODELEAP/json/json.pri)
-}
-
 datacollection {
     include($$CODELEAP/DataCollection/DataCollection.pri)
 }

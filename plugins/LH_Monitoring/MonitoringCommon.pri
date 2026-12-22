@@ -1,7 +1,7 @@
 DEFINES += MONITORING_CLASS
 DEFINES += DATA_CACHE_MAX_POINTS=2048
 
-CONFIG += cf json datacollection
+CONFIG += cf datacollection
 win32: LIBS *= -luser32
 
 LIBS *= -lLH_Image -lLH_Text -lLH_Bar -lLH_Graph -lLH_Dial -lLH_Decor -lLH_ColorSwatch

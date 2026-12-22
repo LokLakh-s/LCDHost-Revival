@@ -3,7 +3,7 @@ TEMPLATE = lib
 QT += network
 DEFINES += LH_WEATHER_LIBRARY
 DEFINES += VERSION=2.00
-CONFIG += cf translator json
+CONFIG += cf translator
 
 include(../Plugins.pri)
 

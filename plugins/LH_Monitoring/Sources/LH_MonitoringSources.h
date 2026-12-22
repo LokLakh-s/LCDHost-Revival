@@ -26,7 +26,6 @@
 #include <QTimer>
 
 #include "LH_MonitoringSource.h"
-#include "json.h"
 
 class LH_MonitoringSources: public LH_QtObject
 {
