@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21)
 
 # The version of LCDHost: packaging/release/package.sh checks the release tag
 # against it.
-project(LCDHost VERSION 0.4.0 LANGUAGES C CXX)
+project(LCDHost VERSION 0.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

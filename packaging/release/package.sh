@@ -34,6 +34,9 @@ if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
     exit 1
 fi
 
+# Links to files of the repository do not resolve on the release page.
+notes=$(echo "$notes" | sed -E "s~\]\(([A-Za-z0-9_./-]+\.md)(#[^)]*)?\)~](https://github.com/LokLakh-s/LCDHost-Revival/blob/v$version/\1\2)~g")
+
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 

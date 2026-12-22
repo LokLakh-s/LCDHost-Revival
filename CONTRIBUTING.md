@@ -90,7 +90,7 @@ Maintainers release from `master`:
 2. Set the version in `project()` of `CMakeLists.txt` and update
    `applications/LCDHost/whatsnew.html`.
 3. Commit ("Release x.y.z"), tag the commit `vx.y.z`, then push the commit
-   and the tag. The CI builds both platforms and publishes the GitHub
+   and the tag. The CI builds every platform and publishes the GitHub
    release: the archives, the AppImage, `SHA256SUMS`, and the changelog
    section as notes (see `packaging/release/`). It refuses a tag that does
    not match the version of `CMakeLists.txt` or has no changelog section.
