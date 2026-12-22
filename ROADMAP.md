@@ -61,8 +61,11 @@ Legend: ✅ done · 🚧 in progress · ⬜ planned
   instead of per-player window hacks that broke over time (Spotify, iTunes /
   Apple Music). Support the VLC web interface password. Check whether the
   "MSN Now Playing" message receiver is still useful.
-- ⬜ **TeamSpeak**: send the ClientQuery API key required since TeamSpeak
-  3.1.3, and investigate TeamSpeak 5/6.
+- 🚧 **TeamSpeak**: ✅ send the ClientQuery API key required since TeamSpeak
+  3.1.3 (tested in CI against a fake ClientQuery server); ⬜ TeamSpeak 5 and
+  6, which replaced ClientQuery with the Remote Apps API (JSON over a local
+  WebSocket, port 5899 by default, and LCDHost must be approved in the
+  client).
 - ⬜ **Monitoring**: support the current HWiNFO shared memory interface
   (`HWiNFO_SENS_SM2`) and re-check the other sources (AIDA64, MSI Afterburner,
   CoreTemp, GPU-Z, SpeedFan).

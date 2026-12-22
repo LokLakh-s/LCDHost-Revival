@@ -57,8 +57,16 @@ const char *LH_QtPlugin_TS3::userInit()
 
     socket_ = new QTcpSocket(this);
     myclid_ = -1;
+    pendingRegisters_ = 0;
+    refreshNeeded_ = false;
 
     setup_connection_details_ = new LH_Qt_QString(this, "^ConnectionDetails", QString(), LH_FLAG_NOSINK | LH_FLAG_NOSOURCE, lh_type_string_html );
+
+    // Plugin settings are stored on this computer, never in a layout.
+    setup_apikey_ = new LH_Qt_QString(this, "API Key", QString(), LH_FLAG_NOSINK | LH_FLAG_NOSOURCE);
+    setup_apikey_->setHelp("TeamSpeak 3.1.3 and later only answer programs that give the API key of its ClientQuery plugin. "
+                           "Find it in TeamSpeak: Tools &gt; Options &gt; Addons &gt; ClientQuery &gt; Settings.");
+    connect(setup_apikey_, SIGNAL(changed()), this, SLOT(apiKeyChanged()));
     setup_talking_details_ = new LH_Qt_QString(this, "~hr1", QString(), LH_FLAG_NOSINK | LH_FLAG_NOSOURCE, lh_type_string_html );
     new LH_Qt_QString( this, "~hr2", "<hr/>", LH_FLAG_NOSINK | LH_FLAG_NOSOURCE , lh_type_string_html);
 
@@ -145,24 +153,63 @@ void LH_QtPlugin_TS3::openConnection()
     }
 }
 
+// Escapes a parameter value of the ClientQuery protocol.
+static QString ts3Escape(QString value)
+{
+    value.replace('\\', "\\\\");
+    value.replace('/', "\\/");
+    value.replace(' ', "\\s");
+    value.replace('|', "\\p");
+    value.replace('\n', "\\n");
+    value.replace('\r', "\\r");
+    value.replace('\t', "\\t");
+    return value;
+}
+
 void LH_QtPlugin_TS3::TS3Connected() {
 #ifdef TS3_DEBUG_MESSAGES
     qDebug() << "LH_TS3: Connected";
 #endif
+    buffer_.clear();
+    body_.clear();
+    refreshNeeded_ = false;
+    authProblem_.clear();
+    usedKey_ = setup_apikey_->value().trimmed();
     updateStatus(true);
+    if(usedKey_.isEmpty())
+    {
+        // TeamSpeak before 3.1.3 needs no key; later versions answer 1796.
+        registerEvents();
+        return;
+    }
+    server_action_ = sa_auth_pending;
+    sendMessage("auth apikey=" + ts3Escape(usedKey_));
+}
+
+void LH_QtPlugin_TS3::registerEvents()
+{
+    static const char *const events[] = {
+        "notifytalkstatuschange", "notifyconnectstatuschange",
+        "notifyclientleftview", "notifycliententerview", "notifyclientupdated", "notifyclientmoved",
+        "notifychannelcreated", "notifychanneledited", "notifychanneldeleted", "notifychannelmoved"
+    };
     server_action_ = sa_eventregister_pending;
-    sendMessage(QString("clientnotifyregister schandlerid=%1 event=notifytalkstatuschange \n"
+    pendingRegisters_ = 0;
+    for(const char *event : events)
+    {
+        // schandlerid=0: every server tab of the client.
+        sendMessage(QString("clientnotifyregister schandlerid=0 event=%1").arg(event));
+        ++pendingRegisters_;
+    }
+}
 
-                        "clientnotifyregister schandlerid=%1 event=notifyclientleftview \n"
-                        "clientnotifyregister schandlerid=%1 event=notifycliententerview \n"
-                        "clientnotifyregister schandlerid=%1 event=notifyclientupdated \n"
-                        "clientnotifyregister schandlerid=%1 event=notifyclientmoved \n"
-
-                        "clientnotifyregister schandlerid=%1 event=notifychannelcreated \n"
-                        "clientnotifyregister schandlerid=%1 event=notifychanneledited \n"
-                        "clientnotifyregister schandlerid=%1 event=notifychanneldeleted \n"
-                        "clientnotifyregister schandlerid=%1 event=notifychannelmoved \n"
-                        ).arg(0));
+void LH_QtPlugin_TS3::apiKeyChanged()
+{
+    if(setup_apikey_->value().trimmed() == usedKey_)
+        return;
+    authProblem_.clear();
+    if(socket_->state() == QAbstractSocket::ConnectedState)
+        openConnection();   // reconnects with the new key
 }
 
 void LH_QtPlugin_TS3::TS3Disconnected()
@@ -172,9 +219,12 @@ void LH_QtPlugin_TS3::TS3Disconnected()
 #endif
     clients_.clear();
     channels_.clear();
+    speakers_.clear();
+    updateTalking();
     updateStatus(false);
+    const bool reconnect = (server_action_ == sa_reconnect);
     server_action_ = sa_disconnected;
-    if(server_action_ == sa_reconnect)
+    if(reconnect)
         openConnection();
     else
         tryConnectTimer_.restart();
@@ -203,7 +253,7 @@ void LH_QtPlugin_TS3::TS3ConnectionError(QAbstractSocket::SocketError socketErro
 
 responseResult LH_QtPlugin_TS3::parseResult(QString msg)
 {
-    QRegularExpression rx("error id=(\\S+) msg=(\\S+)(?: extra_msg=(\\S+)){0,1}");
+    static const QRegularExpression rx("^error id=(\\S+) msg=(\\S+)(?: extra_msg=(\\S+))?");
     QRegularExpressionMatch rxMatch;
     if(!(rxMatch = rx.match(msg)).hasMatch())
         return responseResult();
@@ -211,20 +261,113 @@ responseResult LH_QtPlugin_TS3::parseResult(QString msg)
         return responseResult(true, (rxMatch.captured(1)=="0"), (rxMatch.captured(1).toInt()), rxMatch.captured(2).replace("\\s"," "), rxMatch.captured(3).replace("\\s"," "));
 }
 
+// The client sends lines ending with "\n\r". A reply is any number of lines
+// followed by an "error id=..." line; notifications are single lines that can
+// come at any time, even between the lines of a reply.
 void LH_QtPlugin_TS3::TS3DataReceived()
 {
-    QString receivedMsg = QString::fromUtf8(socket_->readAll());
-    //QRegularExpression rxSCHandler("selected schandlerid=([0-9]*)");
-    QRegularExpression rxNotify("notify(\\w*) schandlerid=([0-9]*) (.*)");
-    QRegularExpressionMatch rxNotifyMatch;
-    QRegularExpression rxMyID("clid=([0-9]*) cid=([0-9]*)");
-    QRegularExpressionMatch rxMyIDMatch;
-    responseResult result = parseResult(receivedMsg);
+    buffer_ += socket_->readAll();
+    int end;
+    while((end = buffer_.indexOf('\n')) >= 0)
+    {
+        const QString line = QString::fromUtf8(buffer_.left(end)).trimmed();
+        buffer_.remove(0, end + 1);
+        if(line.isEmpty())
+            continue;
+        if(line.startsWith("notify"))
+        {
+            handleNotification(line);
+            continue;
+        }
+        const responseResult result = parseResult(line);
+        if(!result.isResult)
+        {
+            body_ += line + '\n';
+            continue;
+        }
+        const QString body = body_;
+        body_.clear();
+        handleReply(body, result);
+    }
+}
 
-    if(result.isResult && !result.isValid)
+void LH_QtPlugin_TS3::handleNotification(const QString &line)
+{
+    static const QRegularExpression rxNotify("^notify(\\w*) schandlerid=([0-9]*) (.*)$");
+    const QRegularExpressionMatch match = rxNotify.match(line);
+    if(!match.hasMatch())
+        return;
+    const QString event = match.captured(1);
+    if(event == "talkstatuschange")
+        talkChanged(match.captured(3));
+    else if(event == "connectstatuschange")
+    {
+        // Joining a server gives no other notification for ourselves.
+        if(match.captured(3).contains("status=connection_established"))
+            refresh();
+        else if(match.captured(3).contains("status=disconnected"))
+        {
+            channels_.clear();
+            clients_.clear();
+            speakers_.clear();
+            updateTalking();
+            updateStatus(true);
+        }
+    }
+    else if(QString("clientleftview,cliententerview,clientupdated,clientmoved,"
+                    "channelcreated,channeledited,channeldeleted,channelmoved").split(',').contains(event))
+        refresh();
+}
+
+// Reloads who we are, the channels and the clients, or does it once the
+// request in progress is done: replies come in order, one request at a time.
+void LH_QtPlugin_TS3::refresh()
+{
+    if(server_action_ != sa_listening)
+    {
+        if(server_action_ == sa_whoami_pending || server_action_ == sa_channellist_pending ||
+           server_action_ == sa_clientlist_pending)
+            refreshNeeded_ = true;
+        return;
+    }
+#ifndef TS3_USER_DEFINED_UID
+    request_WhoAmI();
+#else
+    request_ChannelList();
+#endif
+}
+
+void LH_QtPlugin_TS3::handleReply(const QString &body, const responseResult &result)
+{
+    if(server_action_ == sa_auth_pending || (!result.isValid && result.errorCode == 1796))
+    {
+        if(result.isValid)
+        {
+            registerEvents();
+            return;
+        }
+        // 1796 "currently not possible": TeamSpeak 3.1.3 or later without a
+        // valid key. Any error to "auth" means the key was refused.
+        // Every command sent before the refusal gets the same answer.
+        server_action_ = sa_none;
+        pendingRegisters_ = 0;
+        if(!authProblem_.isEmpty())
+            return;
+        if(usedKey_.isEmpty())
+            authProblem_ = "it needs its ClientQuery API key: enter it in <b>API Key</b> below";
+        else
+            authProblem_ = QString("it refused the API key (%1): check <b>API Key</b> below")
+                    .arg(result.errorMessage.toHtmlEscaped());
+        qWarning() << "LH_TS3: TeamSpeak refused the connection:" << result.errorCode << result.errorMessage;
+        updateStatus(true);
+        return;
+    }
+
+    if(!result.isValid)
     {
         if(result.errorCode == 1794)
         {
+            // The client is running but not connected to a server.
             channels_.clear();
             clients_.clear();
             speakers_.clear();
@@ -237,44 +380,39 @@ void LH_QtPlugin_TS3::TS3DataReceived()
         else
         {
             qWarning() << QString("LH_TS3: Unhandled Response Error: %1%2 (%3)").arg(result.errorMessage, (result.extraMessage==""?"":QString(" (%1)").arg(result.extraMessage))).arg(result.errorCode);
-            // Q_ASSERT(false);
         }
-    }
-    else if((rxNotifyMatch = rxNotify.match(receivedMsg)).hasMatch())
-    {
-        if(rxNotifyMatch.captured(1)=="talkstatuschange")
-            talkChanged(rxNotifyMatch.captured(3));
-        if(QString("clientleftview,cliententerview,clientupdated,clientmoved").split(',').contains(rxNotifyMatch.captured(1)) ||
-           QString("channelcreated,channeledited,channeldeleted,channelmoved").split(',').contains(rxNotifyMatch.captured(1)) )
+        if(server_action_ == sa_whoami_pending || server_action_ == sa_channellist_pending ||
+           server_action_ == sa_clientlist_pending)
         {
-#ifndef TS3_USER_DEFINED_UID
-            request_WhoAmI();
-#else
-            request_ChannelList();
-#endif
+            // Wait for the next notification (such as joining a server).
+            server_action_ = sa_listening;
+            refreshNeeded_ = false;
+            return;
         }
     }
-    else switch(server_action_)
+
+    switch(server_action_)
     {
     case sa_eventregister_pending:
-        if(!result.isResult)
+        if(--pendingRegisters_ > 0)
             break;
-#ifndef TS3_USER_DEFINED_UID
-        request_WhoAmI();
-#else
-        request_ChannelList();
-#endif
+        server_action_ = sa_listening;
+        refresh();
         break;
     case sa_whoami_pending:
-        if((rxMyIDMatch = rxMyID.match(receivedMsg)).hasMatch())
+    {
+        static const QRegularExpression rxMyID("clid=([0-9]*) cid=([0-9]*)");
+        const QRegularExpressionMatch match = rxMyID.match(body);
+        if(match.hasMatch())
         {
-            myclid_ = rxMyIDMatch.captured(1).toInt();
+            myclid_ = match.captured(1).toInt();
             updateMyDetails();
-            request_ChannelList();
         }
+        request_ChannelList();
         break;
+    }
     case sa_channellist_pending:
-        if(channels_.load(receivedMsg))
+        if(channels_.load(body))
         {
 #ifdef TS3_USER_DEFINED_UID
             updateMyDetails();
@@ -283,20 +421,24 @@ void LH_QtPlugin_TS3::TS3DataReceived()
 #ifdef TS3_DEBUG_MESSAGES
             qDebug()<<"LH_TS3: Server has " << channels_.count() << " channel(s)";
 #endif
-            request_ClientList();
         }
+        request_ClientList();
         break;
     case sa_clientlist_pending:
-        if(clients_.load(receivedMsg))
-        {
+        if(clients_.load(body))
             updateStatus(true,true,true,true);
-            server_action_ = sa_listening;
-            updateMyDetails();
+        server_action_ = sa_listening;
+        updateMyDetails();
+        if(refreshNeeded_)
+        {
+            refreshNeeded_ = false;
+            refresh();
         }
         break;
     case sa_none:
     case sa_disconnected:
     case sa_connecting:
+    case sa_auth_pending:
     case sa_reconnect:
     case sa_listening:
         break;
@@ -391,7 +533,8 @@ void LH_QtPlugin_TS3::updateStatus(bool isRunning, bool isConnected, bool showCh
                                    "</table>"
                                    )
             .arg(isRunning? "running" : "not running")
-            .arg(isRunning? (isConnected? " and is connected" : " but is not connected") : "")
+            .arg(!isRunning? "" : !authProblem_.isEmpty()? QString(", but ") + authProblem_ :
+                 (isConnected? " and is connected" : " but is not connected"))
             .arg(showChannels? QString::number(channels_.count()) : "N/A")
             .arg(showClients? QString::number(clients_.count()) : "N/A")
             .arg(!isRunning? "notrunning" : (isConnected? "active" : "unconnected"))

@@ -8,6 +8,18 @@ Versions up to 0.0.38 were released by the original author; see the
 
 ## [Unreleased]
 
+### Fixed
+
+- TeamSpeak: works with TeamSpeak 3.1.3 and later, which only answer
+  programs that give the API key of their ClientQuery plugin. Enter it in
+  **API Key** in the settings of the TeamSpeak plugin (TeamSpeak: Tools >
+  Options > Addons > ClientQuery > Settings); the key stays on your computer,
+  never in a layout. The settings say when TeamSpeak needs the key or refuses
+  it.
+- TeamSpeak: replies split across network packets, or mixed with
+  notifications, are read correctly; joining a server is noticed at once, and
+  the plugin reconnects right away when its connection is closed.
+
 ## [0.4.0] - 2026-12-22
 
 ### Added

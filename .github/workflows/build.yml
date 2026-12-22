@@ -66,6 +66,11 @@ jobs:
       - name: Simulated Logitech devices
         run: tests/hid/run-fake-devices.sh build/LCDHost.app/bin 15
 
+      # A fake TeamSpeak ClientQuery server checks what the TS3 plugin sends.
+      - name: TeamSpeak plugin test
+        timeout-minutes: 5
+        run: tests/ts3/run.sh build/LCDHost.app/bin
+
       # The version of the AppImage: LH_VERSION, plus the commit outside tags.
       - name: Build AppImage
         run: |

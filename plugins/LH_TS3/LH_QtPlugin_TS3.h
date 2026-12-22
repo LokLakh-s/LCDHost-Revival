@@ -48,6 +48,7 @@ enum server_action {
     sa_none,
     sa_disconnected,
     sa_connecting,
+    sa_auth_pending,
     sa_eventregister_pending,
     sa_whoami_pending,
     sa_reconnect,
@@ -82,7 +83,18 @@ class LH_QtPlugin_TS3 : public LH_QtPlugin
 
     int myclid_;
 
+    QByteArray buffer_;     // received data not yet split into lines
+    QString body_;          // lines of the reply being received
+    int pendingRegisters_;  // clientnotifyregister replies still expected
+    bool refreshNeeded_;    // a notification came while a request was pending
+    QString usedKey_;       // the API key sent on this connection
+    QString authProblem_;   // why TeamSpeak refuses LCDHost, empty if it does not
+
     void openConnection();
+    void registerEvents();
+    void handleNotification(const QString &line);
+    void handleReply(const QString &body, const responseResult &result);
+    void refresh();
     void talkChanged(QString params);
     responseResult parseResult(QString msg);
     void updateTalking(bool force = false);
@@ -94,6 +106,7 @@ class LH_QtPlugin_TS3 : public LH_QtPlugin
 
 protected:
     LH_Qt_QString *setup_connection_details_;
+    LH_Qt_QString *setup_apikey_;
     LH_Qt_QString *setup_talking_;
     LH_Qt_QString *setup_talking_details_;
     LH_Qt_bool *setup_talking_me_;
@@ -118,6 +131,7 @@ public slots:
     void TS3ConnectionError(QAbstractSocket::SocketError);
     void TS3DataReceived();
     void updateMyDetails();
+    void apiKeyChanged();
 
 signals:
     void talkingChanged(QString);
