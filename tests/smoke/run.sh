@@ -26,6 +26,8 @@ trap 'rm -rf "$WORK"' EXIT
 export HOME="$WORK/home"
 export XDG_CONFIG_HOME="$HOME/.config"
 export QT_QPA_PLATFORM=offscreen
+# Set by the CI for its Qt: LCDHost must find its own.
+unset QT_PLUGIN_PATH
 mkdir -p "$HOME/Documents/LCDHost" "$HOME/.config/Link Data"
 # Bundled layouts (next to bin/) are installed by LCDHost itself on first run.
 if [ -n "$BIN_DIR" ] && [ ! -d "$BIN_DIR/../layouts" ]; then

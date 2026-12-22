@@ -33,6 +33,8 @@ trap 'rm -f "$LOG"' EXIT
 # Qt logs to the unified log, not to stderr, when it is not on a terminal.
 export QT_FORCE_STDERR_LOGGING=1
 export QT_QPA_PLATFORM=offscreen
+# Set by the CI for its Qt: LCDHost must find its own.
+unset QT_PLUGIN_PATH
 # Started from an unrelated directory so library lookup cannot rely on it.
 cd /
 "$APP/Contents/MacOS/LCDHost" > "$LOG" 2>&1 &

@@ -19,6 +19,7 @@
 
 
 #include <QtDebug>
+#include <QtEndian>
 #include <QInputDialog>
 #include <QCoreApplication>
 #include <QProgressDialog>
@@ -125,6 +126,34 @@ QString PluginInfo::readXML(const QByteArray &contents )
     return QString();
 }
 
+// The part of a library file that this processor runs. A universal macOS
+// library holds one library per processor, each with its plugin XML, behind
+// a table in big endian (mach-o/fat.h): 0xcafebabe, the number of parts,
+// then for each its processor, subtype, offset, size and alignment.
+static QByteArray nativePart(const QByteArray &contents)
+{
+#ifdef Q_OS_MACOS
+# ifdef Q_PROCESSOR_ARM_64
+    const quint32 native = 0x0100000c; // CPU_TYPE_ARM64
+# else
+    const quint32 native = 0x01000007; // CPU_TYPE_X86_64
+# endif
+    const auto field = [&contents](qsizetype index) {
+        return qFromBigEndian<quint32>(contents.constData() + index * 4);
+    };
+    if(contents.size() < 8 || field(0) != 0xcafebabe)
+        return contents;
+    const quint32 count = field(1);
+    for(quint32 n = 0; n < count && contents.size() >= 8 + (qsizetype(n) + 1) * 20; ++n)
+    {
+        const qsizetype part = 2 + qsizetype(n) * 5;
+        if(field(part) == native)
+            return contents.mid(field(part + 2), field(part + 3));
+    }
+#endif
+    return contents;
+}
+
 QString PluginInfo::read(const QFileInfo& fi)
 {
     clear();
@@ -140,7 +169,7 @@ QString PluginInfo::read(const QFileInfo& fi)
     if(contents.size() != fileinfo_.size())
         return tr("failed to read all of %1: %2").arg(fileinfo_.fileName()).arg(file.errorString());
 
-    QString retv = readXML(contents);
+    QString retv = readXML(nativePart(contents));
     if(!retv.isEmpty())
         return retv;
 
