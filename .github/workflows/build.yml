@@ -1,14 +1,25 @@
 name: build
 
+# Pushes that only touch documentation build nothing (tag pushes always run:
+# GitHub does not apply path filters to them).
 on:
   push:
     branches: [master]
     tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
+
+# A newer push to the same branch cancels the run it replaces; a release run
+# always finishes.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   linux:
+    timeout-minutes: 30
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -79,6 +90,7 @@ jobs:
           path: appimage/LCDHost-*-x86_64.AppImage
 
   windows:
+    timeout-minutes: 60
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v7
@@ -105,8 +117,12 @@ jobs:
         shell: cmd
         run: mkdir build && cd build && qmake ..\LCDHost.pro -r
 
+      # nmake builds one file at a time: /MP lets each cl call (qmake batches
+      # the files of a project) compile on every core.
       - name: Build
         shell: cmd
+        env:
+          CL: /MP
         run: cd build && nmake /NOLOGO
 
       - name: Bundle Qt runtime and layouts
@@ -145,6 +161,7 @@ jobs:
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [linux, windows]
+    timeout-minutes: 15
     runs-on: ubuntu-24.04
     permissions:
       contents: write
