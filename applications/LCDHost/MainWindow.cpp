@@ -49,7 +49,6 @@
 
 #include <QCryptographicHash>
 #include <QDirIterator>
-#include <QTextStream>
 
 #include "LCDHost.h"
 #include "../lh_logger/LH_Logger.h"
@@ -1971,8 +1970,10 @@ static bool checkTime( int rate, QDateTime& now, QDateTime& next )
 // file, LCDHost saves the loaded layout there and quits, once every instance
 // of an available class has its plugin object and the plugins had 2 s to
 // send their setup items (or after 30 s, listing the instances still
-// waiting). <file>.items lists the setup items the plugins declared, with
-// their flags: "<instance id in the layout>\t<flags>\t<name>" lines.
+// waiting). <file>.items describes, for tests/layouts/compare.py, each
+// instance (by its id in the layout): whether its class is available and it
+// has its plugin object, and the setup items its plugin declared, with their
+// flags.
 void MainWindow::testSaveLayout()
 {
   if (!testSaveWait_.isValid())
@@ -2002,13 +2003,28 @@ void MainWindow::testSaveLayout()
     qWarning() << "test: can't save the layout to" << file.fileName() << file.errorString();
   }
   QFile items(testSaveLayoutTo_ + ".items");
-  if (items.open(QIODevice::WriteOnly | QIODevice::Text)) {
-    QTextStream out(&items);
-    foreach (AppInstance *app_inst, tree()->list())
-      foreach (AppSetupItem *asi, app_inst->setupItems())
-        if (asi && asi->isVerified())
-          out << QString::number(qptrdiff(app_inst), 36) << '\t' << asi->flags()
-              << '\t' << asi->objectName() << '\n';
+  if (items.open(QIODevice::WriteOnly)) {
+    QXmlStreamWriter writer(&items);
+    writer.setAutoFormatting(true);
+    writer.writeStartDocument();
+    writer.writeStartElement("items");
+    foreach (AppInstance *app_inst, tree()->list()) {
+      writer.writeStartElement("instance");
+      writer.writeAttribute("id", QString::number(qptrdiff(app_inst), 36));
+      writer.writeAttribute("available", AppLibrary::getClass(app_inst->classId()) ? "1" : "0");
+      writer.writeAttribute("object", app_inst->id().hasAppObject() ? "1" : "0");
+      foreach (AppSetupItem *asi, app_inst->setupItems()) {
+        if (asi && asi->isVerified()) {
+          writer.writeStartElement("item");
+          writer.writeAttribute("flags", QString::number(asi->flags()));
+          writer.writeAttribute("name", asi->objectName());
+          writer.writeEndElement();
+        }
+      }
+      writer.writeEndElement();
+    }
+    writer.writeEndElement();
+    writer.writeEndDocument();
   }
   testSaveLayoutTo_.clear();
   setWindowModified(false);

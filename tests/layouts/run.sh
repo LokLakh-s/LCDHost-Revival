@@ -62,7 +62,7 @@ check() {
         return 1
     fi
     if ! python3 "$SRC_DIR/tests/layouts/compare.py" "$layout" "$base.save1.xml" \
-            "$base.save2.xml" "$PLUGINS" > "$dir.diff"; then
+            "$base.save2.xml" > "$dir.diff" 2>&1; then
         echo "FAIL: $name"
         cat "$dir.diff"
         keep "$dir" "$home"

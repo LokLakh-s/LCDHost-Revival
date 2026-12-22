@@ -195,8 +195,8 @@ jobs:
           [ "$GITHUB_REF_TYPE" = tag ] || version="$version-${GITHUB_SHA::7}"
           mkdir installer
           "$makensis" -V2 -INPUTCHARSET UTF8 -DVERSION="$version" -DFILE_VERSION="$file_version" \
-              -DAPP_DIR="$(cygpath -w build/LCDHost.app)" \
-              -DOUT_FILE="$(cygpath -w "installer/LCDHost-$version-windows-x64-setup.exe")" \
+              -DAPP_DIR="$(cygpath -aw build/LCDHost.app)" \
+              -DOUT_FILE="$(cygpath -aw "installer/LCDHost-$version-windows-x64-setup.exe")" \
               packaging/windows/installer.nsi
 
       - name: Installer test

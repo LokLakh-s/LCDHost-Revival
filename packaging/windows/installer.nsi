@@ -26,7 +26,9 @@ ManifestDPIAware true
 !define EXE "bin\LCDHost.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LCDHost"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
-!define ICON "${__FILEDIR__}\..\..\applications\LCDHost\images\LCDHost-Gray.ico"
+; makensis works from the folder of this script: APP_DIR and OUT_FILE must
+; be absolute.
+!define ICON "..\..\applications\LCDHost\images\LCDHost-Gray.ico"
 
 Name "${APP} ${VERSION}"
 OutFile "${OUT_FILE}"
