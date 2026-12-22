@@ -49,6 +49,7 @@
 
 #include <QCryptographicHash>
 #include <QDirIterator>
+#include <QTextStream>
 
 #include "LCDHost.h"
 #include "../lh_logger/LH_Logger.h"
@@ -60,6 +61,7 @@
 #include "AppClassTreeDelegate.h"
 #include "AppInstanceTree.h"
 #include "AppInstance.h"
+#include "AppSetupItem.h"
 #include "MainWindow.h"
 #include "ui_MainWindow.h"
 #include "AppTreeView.h"
@@ -1969,7 +1971,8 @@ static bool checkTime( int rate, QDateTime& now, QDateTime& next )
 // file, LCDHost saves the loaded layout there and quits, once every instance
 // of an available class has its plugin object and the plugins had 2 s to
 // send their setup items (or after 30 s, listing the instances still
-// waiting).
+// waiting). <file>.items lists the setup items the plugins declared, with
+// their flags: "<instance id in the layout>\t<flags>\t<name>" lines.
 void MainWindow::testSaveLayout()
 {
   if (!testSaveWait_.isValid())
@@ -1997,6 +2000,15 @@ void MainWindow::testSaveLayout()
     qDebug() << "test: layout saved to" << file.fileName();
   } else {
     qWarning() << "test: can't save the layout to" << file.fileName() << file.errorString();
+  }
+  QFile items(testSaveLayoutTo_ + ".items");
+  if (items.open(QIODevice::WriteOnly | QIODevice::Text)) {
+    QTextStream out(&items);
+    foreach (AppInstance *app_inst, tree()->list())
+      foreach (AppSetupItem *asi, app_inst->setupItems())
+        if (asi && asi->isVerified())
+          out << QString::number(qptrdiff(app_inst), 36) << '\t' << asi->flags()
+              << '\t' << asi->objectName() << '\n';
   }
   testSaveLayoutTo_.clear();
   setWindowModified(false);

@@ -3,11 +3,15 @@
 # headless with every plugin enabled, and saves it (LCDHOST_TEST_SAVE_LAYOUT);
 # then it loads that copy and saves it again. compare.py checks that the
 # first save lost or changed nothing and that the second one is identical.
-# Usage: tests/layouts/run.sh <LCDHost.app/bin> [parallel runs]
+# Usage: tests/layouts/run.sh <LCDHost.app/bin> [parallel runs] [output dir]
+# The output dir receives, for each layout that fails, the saved copies,
+# their setup item lists (*.items) and the log.
 set -u
 
 BIN_DIR=$(cd "$1" && pwd)
 JOBS=${2:-4}
+OUT=${3:-}
+[ -z "$OUT" ] || { mkdir -p "$OUT" && OUT=$(cd "$OUT" && pwd); }
 SRC_DIR=$(cd "$(dirname "$0")/../.." && pwd)
 WORK=$(mktemp -d) || exit 1
 trap 'rm -rf "$WORK"' EXIT
@@ -26,6 +30,15 @@ save() {
         LCDHOST_TEST_SAVE_LAYOUT=$3 timeout 90 "$BIN_DIR/LCDHost" "$2" >> "$home/lcdhost.log" 2>&1)
 }
 
+# keep <dir> <home>: copies the files of a failed layout to the output dir.
+keep() {
+    [ -n "$OUT" ] || return 0
+    local dest="$OUT/$(basename "$1")"
+    mkdir -p "$dest"
+    cp "$1"/*.save* "$1.diff" "$2/lcdhost.log" "$dest/" 2>/dev/null
+    return 0
+}
+
 # check <layout>: the round trip of one layout, in a copy of its folder.
 check() {
     local layout=$1 name dir home
@@ -38,29 +51,33 @@ check() {
     if [ ! -s "$base.save1.xml" ]; then
         echo "FAIL: $name: not saved"
         grep -iE 'warning|error|fail|test:' "$home/lcdhost.log" | head -n 20
+        keep "$dir" "$home"
         return 1
     fi
     save "$home" "$base.save1.xml" "$base.save2.xml"
     if [ ! -s "$base.save2.xml" ]; then
         echo "FAIL: $name: the saved copy did not save again"
         grep -iE 'warning|error|fail|test:' "$home/lcdhost.log" | head -n 20
+        keep "$dir" "$home"
         return 1
     fi
     if ! python3 "$SRC_DIR/tests/layouts/compare.py" "$layout" "$base.save1.xml" \
             "$base.save2.xml" "$PLUGINS" > "$dir.diff"; then
         echo "FAIL: $name"
         cat "$dir.diff"
+        keep "$dir" "$home"
         return 1
     fi
     if grep -q 'test: instances without a plugin object' "$home/lcdhost.log"; then
         echo "FAIL: $name: some instances never got their plugin object"
         grep 'test: instances without' "$home/lcdhost.log"
+        keep "$dir" "$home"
         return 1
     fi
     echo "OK: $name"
 }
-export -f save check
-export BIN_DIR SRC_DIR WORK PLUGINS
+export -f save keep check
+export BIN_DIR SRC_DIR WORK PLUGINS OUT
 
 # Layouts are the XML files that start with an instance (tests/ also holds
 # DataViewer data maps).
